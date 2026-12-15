@@ -1,0 +1,29 @@
+---
+title: Architecture decisions
+status: active
+updated: YYYY-MM-DD
+---
+
+# Architecture decisions
+
+Each non-obvious choice is recorded as a numbered ADR. ADRs are append-only: a reversed decision gets `status: superseded` plus a forward link, and a new ADR is written. See [CONTRIBUTING.md](../CONTRIBUTING.md#decisions).
+
+Template: [.templates/adr.md](../.templates/adr.md)
+
+File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four-digit number. Numbers are never reused and never renumbered — a link to an ADR must keep working forever.
+
+## Index
+
+| #                                                      | Decision                               | Status   |
+| ------------------------------------------------------ | -------------------------------------- | -------- |
+| [0001](0001-documentation-in-a-separate-repository.md) | Documentation in a separate repository | accepted |
+
+## Worth recording
+
+The decisions a project made before it had anywhere to record them. Replace this list with the project's own; these are only the usual suspects.
+
+- The repository layout: one repository or several.
+- The framework, ORM or state library chosen over its obvious rival.
+- The authentication scheme.
+- Whether shared code is published as packages or duplicated on purpose.
+- Anything a new team member has now questioned twice.

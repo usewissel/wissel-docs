@@ -1,0 +1,29 @@
+---
+title: Architecture
+status: draft
+updated: YYYY-MM-DD
+---
+
+# Architecture
+
+How Wissel is built: the pieces, the shape of each one, and the decisions visible in that shape.
+
+This section describes **how the system is put together**. What it is for belongs in [00-overview/](../00-overview/), the rules of a particular feature in [20-features/](../20-features/), and the reasoning behind a choice in [50-decisions/](../50-decisions/).
+
+Architecture documents have no template on purpose — see [CONTRIBUTING.md](../CONTRIBUTING.md#file-layout).
+
+## Documents
+
+Nothing written yet.
+
+## Write these first
+
+- **`system-overview.md`** — the components, how a request travels through them, and how authentication works across them. Write it before the others: each of them assumes it.
+- **One document per deployable** — `server.md`, `client.md`, one per application or service. What it is made of, how its parts are allowed to reach each other, and what is switched on globally.
+- **`data-model.md`** — the entities, their relationships, and the consequences of how ownership and deletion are wired. Pairs with whichever document owns the schema.
+
+## What makes these documents worth reading
+
+A layout listing is worthless — the reader can open the directory tree. What they cannot see is the rule behind it: which module may import which, what happens by default, what the database does on its own without the application asking, and which constraint everyone is expected to keep but nothing enforces.
+
+Write those. And where the codebase already breaks its own rule, say so in the document rather than quietly describing the intended version — a known exception costs one paragraph, a surprise costs an afternoon.
