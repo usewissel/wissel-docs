@@ -17,6 +17,7 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 | #                                                      | Decision                               | Status   |
 | ------------------------------------------------------ | -------------------------------------- | -------- |
 | [0001](0001-documentation-in-a-separate-repository.md) | Documentation in a separate repository | accepted |
+| [0002](0002-wissel-only-runs-on-the-desktop.md)        | Wissel only runs on the desktop        | accepted |
 
 ## Worth recording
 
