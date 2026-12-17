@@ -14,7 +14,7 @@ Architecture documents have no template on purpose — see [CONTRIBUTING.md](../
 
 ## Documents
 
-Nothing written yet.
+- [system-overview.md](system-overview.md) — the parts of the host and the plugin sandboxes, how a link becomes a file, how signing in works, and the rules every part keeps.
 
 ## Write these first
 
