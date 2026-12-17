@@ -25,7 +25,7 @@ Every repository except the main one carries the `wissel-` prefix. A repository'
 
 **`@wissel/sdk`** — the plugin contract, published from `wissel/packages/sdk`: the types of `handle` and of the context, the manifest schema, helpers, and a stand-in context for testing plugins. Every plugin depends on it — official, third-party, and the template. The catalog checks manifests against its schema, and the host implements it.
 
-It lives in the app's repository because, until the contract settles, the contract and the host's implementation of it change together, in one commit the compiler checks as a whole ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)). It has its own version, and like all of Wissel's code it is under MIT ([ADR-0008](../50-decisions/0008-code-is-under-mit-and-documentation-under-cc-by.md)).
+It lives in the app's repository because, until the contract settles, the contract and the host's implementation of it change together, in one commit the compiler checks as a whole ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)). It shares the app's version ([ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md)), and like all of Wissel's code it is under MIT ([ADR-0008](../50-decisions/0008-code-is-under-mit-and-documentation-under-cc-by.md)).
 
 **`@urapps/*`** — packages maintained outside this project that the app depends on: `@urapps/common`, `@urapps/react` and `@urapps/ui` in its code and interface, `@urapps/eslint-config`, `@urapps/prettier-config` and `@urapps/tsconfig` for linting, formatting and TypeScript. A change in how the app looks or lints may come from there rather than from `wissel`.
 
@@ -38,7 +38,7 @@ It lives in the app's repository because, until the contract settles, the contra
 
 ## Upstream services
 
-Wissel runs no services of its own yet. Once released, the app will reach out for three things: its own updates, the catalog index, and the revocation list. Where each is served from, and what the app does when it cannot reach them, is not decided yet.
+Wissel runs no services of its own yet. Once released, the app will reach out for three things: its own updates, the catalog index, and the revocation list. Where each is served from is not decided yet. When the revocation list cannot be fetched, the app keeps applying the last one it got ([ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md)).
 
 ## Related
 

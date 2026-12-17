@@ -26,9 +26,11 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 ## Describing and installing a plugin
 
-**SDK** — the package plugins are written against, `@wissel/sdk`. It holds the plugin contract: the manifest format, the functions a plugin provides, and the context it receives.
+**SDK** — the package plugins are written against, `@wissel/sdk`. It holds the plugin contract: the manifest format, the functions a plugin provides, and the context it receives. It shares the app's version: Wissel 1.4 implements version 1.4 of the contract.
 
-**Manifest** — the description a plugin ships with: the API version it targets, its match patterns, its permissions, whether it has a screen, its settings schema, and its name and description in the languages it supports. The host reads it without running the plugin.
+**Manifest** — the description a plugin ships with: the range of Wissel versions it was built for, its match patterns, its permissions, whether it has a screen, its settings, and the keys of its name and description in its locale files. The host reads it without running the plugin.
+
+**Locale file** — a file in a plugin's archive holding the plugin's texts in one language: its name, its description, the labels of its settings. The manifest refers to these texts by key and names a default language.
 
 **Match pattern** — a pattern in the manifest describing the links a plugin handles; `*` stands for any link. The host filters plugins for a link by match patterns alone.
 
@@ -36,7 +38,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Catalog** — the index of plugins that passed review, with a version and a hash for each. Every update is reviewed and built from source before it enters. A plugin can also be installed from a file or a link, outside the catalog.
 
-**Revocation list** — the list of plugins found to be malicious. The host checks it and switches those plugins off on users' computers.
+**Revocation list** — the signed list of plugins found to be malicious. The host keeps the last one it got, checks for a fresh one, and switches the plugins on it off on users' computers.
 
 **Developer mode** — loading a plugin from a folder, reloaded on every change and with developer tools, for writing plugins.
 
@@ -78,7 +80,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Plugin storage** — data a plugin keeps between runs, held by the host apart from the plugin's download folder.
 
-**Plugin settings** — values the user sets for a plugin, in a form the host draws from the plugin's settings schema. A plugin never draws its own settings.
+**Plugin settings** — values the user sets for a plugin, in a form the host draws from the settings declared in the plugin's manifest. A plugin never draws its own settings, and only reads their values.
 
 ## Easily confused
 

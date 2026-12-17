@@ -10,36 +10,37 @@ What a plugin is made of, what the host does with it, what a plugin may ask of t
 
 No code exists yet. The sketches below show the shape of things and their names are illustrative. Once the SDK's types exist, they are the source of truth for names and fields, and this document keeps only what the types cannot say: the rules, the guarantees and the reasons.
 
-Read [system-overview.md](system-overview.md) first: it shows where plugins sit in the host. The terms are defined in the [glossary](../00-overview/glossary.md). The decisions this contract rests on are [ADR-0003](../50-decisions/0003-plugins-run-in-a-sandbox.md) (the sandbox), [ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md) (the plugin leads, the host downloads and writes) and [ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md) (signing in).
+Read [system-overview.md](system-overview.md) first: it shows where plugins sit in the host. The terms are defined in the [glossary](../00-overview/glossary.md). The decisions this contract rests on are [ADR-0003](../50-decisions/0003-plugins-run-in-a-sandbox.md) (the sandbox), [ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md) (the plugin leads, the host downloads and writes), [ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md) (signing in), [ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md) (versions), [ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md) (schemas), [ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md) (settings and texts) and [ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md) (revocation).
 
 ## What a plugin is
 
 A plugin is a prebuilt archive:
 
 - **a manifest**, which the host reads without running anything;
+- **locale files**, one per language, holding the plugin's texts;
 - **the plugin's code**, bundled into a single file that runs in the plugin's sandbox and exports the entry points;
 - **the plugin's screen**, if it has one, bundled the same way;
 - **an icon.**
 
 The archive has no dependencies and no install scripts: whatever a plugin uses is bundled into it, and nothing runs when it is installed. Plugins are web code — TypeScript compiled to JavaScript — with no Node, no `fs`, no `child_process` and no Node libraries. What the sandbox itself offers, such as `DOMParser` and `JSON` for parsing, is available; everything else comes through the context.
 
-Plugins are written against `@wissel/sdk`, which holds the types of the contract, the manifest schema, helpers, and a stand-in context for tests ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)). The SDK does not carry the transport between the sandbox and the host: the host supplies the context at run time.
+Plugins are written against `@wissel/sdk`, which holds the types of the contract, the manifest schema, helpers, and a stand-in context for tests ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)). The schemas are defined with zod and the types inferred from them; the manifest's schema is also published as JSON Schema, for editors and for the catalog's checks ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)). The SDK does not carry the transport between the sandbox and the host: the host supplies the context at run time.
 
 ## The manifest
 
 The manifest tells the host everything it needs before running a plugin: whether the plugin fits a link, what it may reach, what to show the user at install.
 
-| Part                 | Meaning                                                                                                                                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity             | An id, unique and never changed. The plugin's session, storage, settings, download folder and history entries all belong to this id, so an update keeps them, and a plugin under a new id starts from nothing |
-| Version              | The plugin's own version, semver                                                                                                                                                                              |
-| API version          | The range of contract versions the plugin was built for, as a semver range. The key does not carry the product's name, so a rename never breaks the contract                                                  |
-| Name and description | With translations; the plugin chooses its default language                                                                                                                                                    |
-| Match patterns       | The links the plugin handles. `*` stands for any link                                                                                                                                                         |
-| Probe                | Whether the plugin wants to be asked about links its patterns fit                                                                                                                                             |
-| Permissions          | The sites the plugin may reach, or every site; whether it signs in to sites, and where their sign-in page is; which tools of the host it uses                                                                 |
-| Screen               | Whether the plugin has a screen of its own                                                                                                                                                                    |
-| Settings schema      | The plugin's settings, from which the host draws the form                                                                                                                                                     |
+| Part           | Meaning                                                                                                                                                                                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity       | An id, unique and never changed. The plugin's session, storage, settings, download folder and history entries all belong to this id, so an update keeps them, and a plugin under a new id starts from nothing                                                                      |
+| Version        | The plugin's own version, semver                                                                                                                                                                                                                                                   |
+| API version    | The range of Wissel versions the plugin was built for, such as `^1.4.0`: the contract shares the app's version ([ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md)). The key does not carry the product's name, so a rename never breaks the contract |
+| Texts          | The name and the description, as keys into the locale files, and the default language ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                 |
+| Match patterns | The links the plugin handles. `*` stands for any link                                                                                                                                                                                                                              |
+| Probe          | Whether the plugin wants to be asked about links its patterns fit                                                                                                                                                                                                                  |
+| Permissions    | The sites the plugin may reach, or every site; whether it signs in to sites, and where their sign-in page is; which tools of the host it uses                                                                                                                                      |
+| Screen         | Whether the plugin has a screen of its own                                                                                                                                                                                                                                         |
+| Settings       | The plugin's settings in Wissel's own format, from which the host draws the form ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                      |
 
 An illustrative manifest:
 
@@ -48,7 +49,9 @@ An illustrative manifest:
   "id": "org.example.archive",
   "version": "1.2.0",
   "apiVersion": "^0.3.0",
-  "name": { "en": "Internet Archive" },
+  "defaultLocale": "en",
+  "name": "%name%",
+  "description": "%description%",
   "matches": ["https://archive.org/details/*"],
   "probe": false,
   "permissions": {
@@ -57,9 +60,11 @@ An illustrative manifest:
     "tools": ["ffmpeg"]
   },
   "screen": false,
-  "settings": {}
+  "settings": []
 }
 ```
+
+The texts the manifest refers to live in the locale files, one per language, keyed the same way in each: the name, the description, and the labels of settings and of their options. Settings are an ordered list of fields, each with a key, a kind (text, number, toggle, choice), a label, an optional description, a default and simple limits; the format holds nothing the host cannot draw. Authors write neither by hand: the SDK's helper produces the settings, the locale files and the type of `ctx.settings` at build time. [ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md) has a fuller example.
 
 Permissions are shown to the user before installing and enforced by the host at run time. A plugin cannot widen them from its code, and a call outside them is refused with an error: the host never asks the user for more access while a plugin runs.
 
@@ -71,7 +76,7 @@ Permissions are shown to the user before installing and enforced by the host at 
 4. **Calls.** The host calls an entry point with a context. Every call can be cancelled.
 5. **Stop.** The host may stop a plugin whenever no call is running and its screen is closed. A plugin keeps nothing in memory between runs that it cannot afford to lose; what has to last goes to its storage.
 6. **Update.** The host replaces the archive and keeps everything bound to the plugin's id. If the new version asks for more permissions than the user granted, the plugin is switched off until the user agrees again. When a plugin is updated in the middle of a call is not decided yet.
-7. **Revocation.** A plugin on the revocation list is switched off on every computer and is not started again.
+7. **Revocation.** A plugin on the revocation list is switched off on every computer and is not started again. The list is signed and versioned; the host keeps the last one it got and never asks the user what to do when a fresh one cannot be fetched ([ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md)).
 8. **Removal.** The host deletes the plugin's session, storage and settings. The files in its download folder stay: they are the user's.
 
 ## Entry points
@@ -161,7 +166,7 @@ Writes a text or JSON file, such as metadata next to the media, at a path relati
 
 Storage is the plugin's own data, a store of keys and JSON values held by the host apart from the download folder and out of the user's sight. It lasts across runs and updates and is deleted with the plugin. A plugin that tracks something over time, such as which items of a list it has already offered, keeps that here.
 
-Settings are read only. The user changes them in the form the host draws from the plugin's schema; a plugin never draws its own settings form, even on its own screen.
+Settings are read only. The user changes them in the form the host draws from the settings in the manifest, and the host checks stored values against them; a plugin never draws its own settings form, even on its own screen.
 
 ### Tools: `ctx.tools`
 
@@ -179,6 +184,7 @@ What the host guarantees:
 - A plugin's session, storage, settings, download folder and history entries belong to its id and survive runs and updates.
 - Downloads outlive the plugin that queued them.
 - A plugin is never asked for more access while it runs; what it may reach is what the user saw at install.
+- Whatever a plugin sends is parsed against the contract's schema before the host acts on it; a call that does not parse is refused whole, never carried out in part ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)).
 
 What a plugin must keep to:
 
@@ -189,11 +195,12 @@ What a plugin must keep to:
 
 ## Versioning
 
-The contract is versioned by `@wissel/sdk`. A plugin declares the range of versions it was built for, and the host refuses to load a plugin outside its range with a message the user can understand, instead of failing at run time.
+The contract is `@wissel/sdk`, and it shares the app's version ([ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md)): Wissel 1.4 implements version 1.4 of the contract. A plugin declares the range of Wissel versions it was built for, and the host refuses to load a plugin outside its range with a message the user can understand, instead of failing at run time.
 
-- **Adding to the context does not break plugins**: a plugin that does not know a capability does not use it.
-- **Changing what a function takes or returns breaks them.** Signatures do not change within a major version.
-- **The contract stays at 0.x** until three plugins of very different kinds work on it: one that downloads streams over plain requests (HLS or DASH), one with a screen and a browser view (picking images on any page), and one that signs in to a site. Until then it may break without ceremony.
+- **The SDK and the app share major and minor versions.** Only patch versions are their own. The SDK is published with every minor release of the app, whether or not the contract changed.
+- **A minor version only adds.** Adding a capability or an optional field does not break plugins: a plugin that does not know it does not use it.
+- **A major version is for breaking the contract, and nothing else.** Changing what a function takes or returns breaks plugins, so signatures do not change within a major version. A redesign of the app is a minor version.
+- **The app and the contract stay at 0.x** until three plugins of very different kinds work on the contract: one that downloads streams over plain requests (HLS or DASH), one with a screen and a browser view (picking images on any page), and one that signs in to a site. Until then a minor version may break plugins without ceremony, and both reach 1.0 together.
 - How long the host keeps supporting the previous major version is not decided yet. Without such a window, every third-party plugin stops working on the day of the first major release.
 
 ## Open questions
@@ -206,7 +213,7 @@ The contract is versioned by `@wissel/sdk`. A plugin declares the range of versi
 - How a plugin's id is kept unique outside the catalog, when two plugins installed from files claim the same one.
 - Limits on the size and kind of files `ctx.files.write` accepts.
 - Whether the sandbox forbids evaluating code at run time.
-- The format of the settings schema: JSON Schema, or a schema library such as zod.
+- How a plugin reaches its locale files at run time, for its screen and its messages.
 - The post-processing operations available at the start.
 - What happens to a call that is running when its plugin is updated.
 - The support window for the previous major version of the contract.
