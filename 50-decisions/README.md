@@ -18,6 +18,7 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 | ------------------------------------------------------ | -------------------------------------- | -------- |
 | [0001](0001-documentation-in-a-separate-repository.md) | Documentation in a separate repository | accepted |
 | [0002](0002-wissel-only-runs-on-the-desktop.md)        | Wissel only runs on the desktop        | accepted |
+| [0003](0003-plugins-run-in-a-sandbox.md)               | Plugins run in a sandbox               | accepted |
 
 ## Worth recording
 
