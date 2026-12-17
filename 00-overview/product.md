@@ -12,7 +12,7 @@ Wissel is a desktop app for saving media from the web. It knows no website by it
 
 A desktop application for macOS, Linux and Windows, made of two parts: the app itself, called the host, and plugins.
 
-The host knows no website. It takes a link, finds the plugins that declare they can handle it, lets the user pick one, and does everything that is the same for every source: queueing and downloading files, merging and converting media, signing in to sites, keeping a history. A plugin does the one thing that differs between sources: it understands a site and tells the host what can be saved from it.
+The host knows no website. It takes a link, finds the plugins that declare they can handle it, lets the user pick one, and does everything that is the same for every source: queueing and downloading files, merging and converting media, signing in to sites, keeping a history. A plugin does the one thing that differs between sources: it understands a site, works out what can be saved from a link, and asks the host to save what the user picked.
 
 Every plugin runs in a sandbox, much like a browser extension. It has no access to the computer, reaches only the sites it declared, saves files only through the host, and never sees the user's passwords or cookies. What a plugin is allowed to reach is shown before it is installed, and it cannot go beyond that.
 
