@@ -21,3 +21,7 @@ Each section carries its own `README.md` listing the documents it holds.
 ## Writing documentation
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules: file layout, front matter, how to link to code, and what must never be written down here.
+
+## Licence
+
+The documentation is licensed under [CC BY 4.0](LICENSE). Code samples in it are under [MIT-0](https://spdx.org/licenses/MIT-0.html): copy them into your own code without keeping any notice. Wissel's code is under MIT ([ADR-0008](50-decisions/0008-code-is-under-mit-and-documentation-under-cc-by.md)).

@@ -23,6 +23,7 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 | [0005](0005-plugins-sign-in-through-a-session-they-cannot-read.md) | Plugins sign in to sites through a session they cannot read          | accepted |
 | [0006](0006-the-sdk-lives-in-the-apps-repository.md)               | The SDK lives in the app's repository                                | accepted |
 | [0007](0007-the-app-is-built-on-electron.md)                       | The app is built on Electron                                         | accepted |
+| [0008](0008-code-is-under-mit-and-documentation-under-cc-by.md)    | Code is under MIT, documentation under CC BY 4.0                     | accepted |
 
 ## Worth recording
 
