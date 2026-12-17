@@ -17,7 +17,7 @@ Until the SDK reaches 1.0, the contract will change often, and each change needs
 The SDK is a package inside the app's monorepo, `usewissel/wissel`, at `packages/sdk`, published to npm on its own as `@wissel/sdk`.
 
 - **It depends on nothing in the app.** It has its own `package.json`, and nothing in it imports from the app.
-- **It has its own version**, released apart from the app.
+- **It shares the app's version** ([ADR-0009](0009-the-plugin-contract-shares-the-apps-version.md)), and is published to npm with every minor release of the app.
 - **It carries the contract, not the transport.** How messages travel between the sandbox and the host stays inside the host, which supplies the context at run time.
 
 ## Alternatives considered
