@@ -25,7 +25,7 @@ Every repository except the main one carries the `wissel-` prefix. A repository'
 
 **`@wissel/sdk`** — the plugin contract, published from `wissel/packages/sdk`: the types of `handle` and of the context, the manifest schema, helpers, and a stand-in context for testing plugins. Every plugin depends on it — official, third-party, and the template. The catalog checks manifests against its schema, and the host implements it.
 
-It lives in the app's repository because, until the contract settles, the contract and the host's implementation of it change together, in one commit the compiler checks as a whole. It has its own version, and its own permissive licence.
+It lives in the app's repository because, until the contract settles, the contract and the host's implementation of it change together, in one commit the compiler checks as a whole ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)). It has its own version, and its own permissive licence.
 
 **`@urapps/*`** — packages maintained outside this project that the app depends on: `@urapps/common`, `@urapps/react` and `@urapps/ui` in its code and interface, `@urapps/eslint-config`, `@urapps/prettier-config` and `@urapps/tsconfig` for linting, formatting and TypeScript. A change in how the app looks or lints may come from there rather than from `wissel`.
 

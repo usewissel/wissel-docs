@@ -52,7 +52,7 @@ It is not built for automation and scripting, which command-line tools already d
 
 - **A way around DRM** or any other technical protection of content. It is illegal in most jurisdictions, and the catalog does not accept plugins that do it.
 - **A bulk downloader.** The host offers no way to save whole channels or profiles in one action. Wissel saves what its user picks; it is not a crawler.
-- **A web service or a mobile app.** On the desktop, sign-ins stay on the user's computer and requests come from the user's own connection. App stores do not allow apps to download executable code, and that is what a plugin is.
+- **A web service or a mobile app.** On the desktop, sign-ins stay on the user's computer and requests come from the user's own connection. The App Store does not allow an app to download code that changes what it does, and that is what a plugin is ([ADR-0002](../50-decisions/0002-wissel-only-runs-on-the-desktop.md)).
 - **A media library or a player.** Wissel saves files and remembers what it saved; organising and playing them is left to the apps the user already has.
 - **Built-in support for any website.** Every source is a plugin, so every source plays by the same rules, and a change on one site never needs a new release of Wissel.
 - **A product that tracks its users.** No analytics; crash reports are sent only with consent.

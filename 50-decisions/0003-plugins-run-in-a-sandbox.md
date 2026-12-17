@@ -16,7 +16,7 @@ Software that downloads media is a common disguise for malware, so a host that l
 
 A plugin can also have a screen of its own ([glossary](../00-overview/glossary.md#from-a-link-to-a-file)). Third-party interface code drawn inside the app has to be isolated from the host whatever the plugin's code is allowed to do.
 
-The host is an Electron app, so Chromium's process sandbox is at hand.
+The host is an Electron app ([ADR-0007](0007-the-app-is-built-on-electron.md)), so Chromium's process sandbox is at hand.
 
 ## Decision
 
