@@ -22,6 +22,7 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 | [0004](0004-a-plugin-leads-the-handling-of-a-link.md)              | A plugin leads the handling of a link; the host downloads and writes | accepted |
 | [0005](0005-plugins-sign-in-through-a-session-they-cannot-read.md) | Plugins sign in to sites through a session they cannot read          | accepted |
 | [0006](0006-the-sdk-lives-in-the-apps-repository.md)               | The SDK lives in the app's repository                                | accepted |
+| [0007](0007-the-app-is-built-on-electron.md)                       | The app is built on Electron                                         | accepted |
 
 ## Worth recording
 
