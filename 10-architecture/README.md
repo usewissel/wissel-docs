@@ -15,6 +15,7 @@ Architecture documents have no template on purpose — see [CONTRIBUTING.md](../
 ## Documents
 
 - [system-overview.md](system-overview.md) — the parts of the host and the plugin sandboxes, how a link becomes a file, how signing in works, and the rules every part keeps.
+- [plugin-contract.md](plugin-contract.md) — what a plugin is made of, its lifecycle and entry points, every capability of the context with its rules, and how the contract is versioned.
 
 ## Write these first
 
