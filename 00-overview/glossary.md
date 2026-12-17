@@ -1,7 +1,7 @@
 ---
 title: Glossary
 status: draft
-updated: YYYY-MM-DD
+updated: 2026-12-17
 ---
 
 # Glossary
@@ -12,20 +12,85 @@ A term earns an entry once it has been misunderstood once. Terms nobody has ever
 
 Where the code uses a different name for the same thing, say so in the entry. That mismatch is exactly what a reader trips on, and writing it down is cheaper than renaming.
 
-## <Cluster of related terms>
+## The application
 
-Group terms by the part of the domain they belong to rather than alphabetically. Related terms are understood by reading them next to each other, and a project rarely has enough terms for alphabetical lookup to beat that. One `##` heading per cluster.
+**Host** — the Wissel app itself: everything except plugins. It matches links to plugins, runs the download queue, post-processes files, keeps sign-in sessions and the history. It extracts nothing from any site by itself.
 
-**Term** — what it means, in one or two sentences. Start with what it _is_, not with what it is for.
+**Plugin** — a module that understands one or more sources: given a link, it works out what can be saved and asks the host to save what the user picked. It runs in a sandbox and reaches the computer only through the host.
 
-**Another term** — and the relationship between the two, when there is one worth stating: what contains what, what can exist without what.
+**Source** — a website a plugin gets media from. One plugin may serve several sources, and several plugins may serve the same one.
+
+**Sandbox** — the isolated process a plugin runs in: no access to the system, no Node, only the host's API and the sites the plugin declared.
+
+**Official plugin** — a plugin written by Wissel's maintainers. It runs in the same sandbox and under the same permissions as any other; there is no trusted tier.
+
+## Describing and installing a plugin
+
+**SDK** — the package plugins are written against, `@wissel/sdk`. It holds the plugin contract: the manifest format, the functions a plugin provides, and the context it receives.
+
+**Manifest** — the description a plugin ships with: the API version it targets, its match patterns, its permissions, whether it has a screen, its settings schema, and its name and description in the languages it supports. The host reads it without running the plugin.
+
+**Match pattern** — a pattern in the manifest describing the links a plugin handles; `*` stands for any link. The host filters plugins for a link by match patterns alone.
+
+**Permission** — something a plugin declares in its manifest and the user sees before installing it: the sites it may reach (or every site), signing in to sites, the host's tools. A plugin cannot reach beyond its permissions.
+
+**Catalog** — the index of plugins that passed review, with a version and a hash for each. Every update is reviewed and built from source before it enters. A plugin can also be installed from a file or a link, outside the catalog.
+
+**Revocation list** — the list of plugins found to be malicious. The host checks it and switches those plugins off on users' computers.
+
+**Developer mode** — loading a plugin from a folder, reloaded on every change and with developer tools, for writing plugins.
+
+## From a link to a file
+
+**Probe** — an optional check a plugin runs when a match pattern cannot tell on its own whether the plugin handles a link. `probe` in the contract.
+
+**Handle** — what a plugin does with a link the user gave it. From there the plugin leads: it asks the host to show a picker, queues downloads, writes files, or opens its screen. `handle` in the contract.
+
+**Picker** — the standard screen the host draws when a plugin asks the user to choose, for example between qualities. It looks the same for every plugin, and the host may remember an answer and give it on the user's behalf next time. `ctx.ui.choose` in the contract.
+
+**Plugin screen** — a plugin's own interface, opened in a tab, for what the picker does not cover. Optional. It runs in the sandbox like the rest of the plugin, and whatever it saves goes through the same queue.
+
+**Variant** — one form in which something can be saved, offered in the picker: a quality, a container, audio only, a single image. A variant may need several streams and a post-processing step, for example a video track and an audio track merged into one file.
+
+**Stream** — one file the host downloads for a variant: a video track, an audio track, an image.
+
+**Download request** — what a plugin passes to the host to queue a download: the addresses of the streams, the headers they need, the post-processing step, the file name, the item key. The plugin downloads nothing itself. The argument of `ctx.downloads.enqueue` in the contract.
+
+**Download item** — an entry in the host's queue, made from a download request. It carries the plugin's item key, and stays in the history once it finishes or fails.
+
+**Item key** — an identifier a plugin attaches to a download item, such as the id the source gives to a post or a track. The plugin later asks the history which of its keys were downloaded, and so learns about downloads that finished while it was not running.
+
+**History** — the host's record of past download items.
+
+**Download folder** — the folder where the host saves what a plugin downloads or writes: one per plugin, inside the root folder the user chose. A plugin may arrange subfolders in it and have its own text or JSON files written there, but never sees its path.
+
+**Post-processing** — work the host does on downloaded streams: merging them, changing the container, extracting audio, converting. A plugin requests it; it never runs it.
+
+**Tool** — an external program the host ships and runs, such as ffmpeg. Plugins use a tool only through typed operations, never by passing it raw arguments.
+
+## Plugin context
+
+**Context** — what the host hands a plugin when it calls it: the capabilities, the plugin's settings, a cancellation signal, and a way to report progress. `ctx` in the contract.
+
+**Capability** — a part of the host's API a plugin reaches through the context: making requests, opening a page in a browser view, showing the picker, queueing downloads, writing files to its download folder, keeping data, calling tools.
+
+**Plugin session** — the plugin's own browser session inside the host, with its cookies and its network rules. Signing in to a site happens in a window the host opens in this session; the plugin's requests carry the session, but the plugin cannot read it.
+
+**Plugin storage** — data a plugin keeps between runs, held by the host apart from the plugin's download folder.
+
+**Plugin settings** — values the user sets for a plugin, in a form the host draws from the plugin's settings schema. A plugin never draws its own settings.
 
 ## Easily confused
 
-The pairs that are only understood against each other. Delete the section if the project has none.
-
-| Term | Not to be confused with | The difference |
-| ---- | ----------------------- | -------------- |
+| Term             | Not to be confused with | The difference                                                                                                                                                                        |
+| ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permission       | Capability              | A capability is what the host's API offers; a permission decides how far it reaches for one plugin. Making requests is a capability; the sites a plugin may request are a permission  |
+| Picker           | Plugin screen           | The picker is drawn by the host and looks the same for every plugin; a plugin screen is the plugin's own interface. A plugin without a screen still shows choices, through the picker |
+| Variant          | Stream                  | A variant is what the user picks; a stream is a file the host downloads for it. One variant may need several streams                                                                  |
+| Plugin           | Source                  | A source is a website; a plugin is code that handles it. The relation is many to many                                                                                                 |
+| Official plugin  | Catalog plugin          | Official means written by Wissel's maintainers; in the catalog means reviewed. Neither gets more access than any other plugin                                                         |
+| Download request | Download item           | The request is what a plugin passes to the host; the item is the queue entry the host makes from it                                                                                   |
+| Plugin storage   | Download folder         | Storage holds the plugin's own data, out of the user's sight; the download folder holds the files the user saved through it, including text or JSON files the plugin wrote there      |
 
 ## Related
 
