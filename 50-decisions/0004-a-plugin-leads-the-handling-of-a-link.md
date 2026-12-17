@@ -19,7 +19,7 @@ Plugins run in a sandbox, with no disk and no Node ([ADR-0003](0003-plugins-run-
 The plugin leads the handling of a link; the host does the downloading and the writing.
 
 - **`handle(url, ctx)` is the one entry point for a link.** From there the plugin decides what happens: asking the user to choose through the host's picker (`ctx.ui.choose`), queueing downloads (`ctx.downloads.enqueue`), writing its own text or JSON files (`ctx.files.write`), or opening its own screen with the link.
-- **The host draws the picker.** A plugin without a screen shows choices only through it. It looks the same in every plugin, and the host may remember an answer and give it on the user's behalf next time.
+- **The host draws the picker.** A plugin without a screen can ask the user to choose only through it; whether to ask at all is up to the plugin. It looks the same in every plugin, and the host may remember an answer and give it on the user's behalf next time.
 - **Bytes and the disk belong to the host.** A plugin never downloads media and never writes to disk itself. It passes a download request — the streams, the headers they need, a post-processing step, a file name, an item key — and the host downloads, post-processes and saves. Whatever a plugin writes lands in its own download folder, at a relative path.
 - **Everything the host saves carries the operating system's mark of a file from the internet**, quarantine on macOS and Mark of the Web on Windows, as a browser's downloads do.
 - **The host keeps track of what was downloaded.** A plugin asks the history which of its item keys finished, and so learns about downloads that completed while it was not running.
@@ -33,7 +33,7 @@ The plugin leads the handling of a link; the host does the downloading and the w
 ## Consequences
 
 - A plugin can take several steps and save metadata next to the media, within its own download folder.
-- The contract has one operation for a link instead of two. Whether a link opens the picker or the plugin's screen is the plugin's call, so the manifest does not declare it.
+- The contract has one operation for a link instead of two. Whether a link leads to the picker, the plugin's screen or neither is the plugin's call, so the manifest does not declare it.
 - The host can offer behaviour across all plugins through the picker, such as always taking the best quality.
 - One queue serves every plugin: progress, cancelling, retries and the history work the same everywhere, and downloads continue after a plugin stops.
 - A plugin cannot drop an executable into the user's folders that would start without the operating system's warning.

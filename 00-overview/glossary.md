@@ -50,7 +50,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Plugin screen** — a plugin's own interface, opened in a tab, for what the picker does not cover. Optional. It runs in the sandbox like the rest of the plugin, and whatever it saves goes through the same queue.
 
-**Variant** — one form in which something can be saved, offered in the picker: a quality, a container, audio only, a single image. A variant may need several streams and a post-processing step, for example a video track and an audio track merged into one file.
+**Variant** — one form in which something can be saved, offered to the user in the picker or on the plugin's screen: a quality, a container, audio only, a single image. A variant may need several streams and a post-processing step, for example a video track and an audio track merged into one file.
 
 **Stream** — one file the host downloads for a variant: a video track, an audio track, an image.
 
@@ -82,15 +82,15 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 ## Easily confused
 
-| Term             | Not to be confused with | The difference                                                                                                                                                                        |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Permission       | Capability              | A capability is what the host's API offers; a permission decides how far it reaches for one plugin. Making requests is a capability; the sites a plugin may request are a permission  |
-| Picker           | Plugin screen           | The picker is drawn by the host and looks the same for every plugin; a plugin screen is the plugin's own interface. A plugin without a screen still shows choices, through the picker |
-| Variant          | Stream                  | A variant is what the user picks; a stream is a file the host downloads for it. One variant may need several streams                                                                  |
-| Plugin           | Source                  | A source is a website; a plugin is code that handles it. The relation is many to many                                                                                                 |
-| Official plugin  | Catalog plugin          | Official means written by Wissel's maintainers; in the catalog means reviewed. Neither gets more access than any other plugin                                                         |
-| Download request | Download item           | The request is what a plugin passes to the host; the item is the queue entry the host makes from it                                                                                   |
-| Plugin storage   | Download folder         | Storage holds the plugin's own data, out of the user's sight; the download folder holds the files the user saved through it, including text or JSON files the plugin wrote there      |
+| Term             | Not to be confused with | The difference                                                                                                                                                                                             |
+| ---------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permission       | Capability              | A capability is what the host's API offers; a permission decides how far it reaches for one plugin. Making requests is a capability; the sites a plugin may request are a permission                       |
+| Picker           | Plugin screen           | The picker is drawn by the host and looks the same for every plugin; a plugin screen is the plugin's own interface. A plugin without a screen that has something to ask can ask it only through the picker |
+| Variant          | Stream                  | A variant is what the user picks; a stream is a file the host downloads for it. One variant may need several streams                                                                                       |
+| Plugin           | Source                  | A source is a website; a plugin is code that handles it. The relation is many to many                                                                                                                      |
+| Official plugin  | Catalog plugin          | Official means written by Wissel's maintainers; in the catalog means reviewed. Neither gets more access than any other plugin                                                                              |
+| Download request | Download item           | The request is what a plugin passes to the host; the item is the queue entry the host makes from it                                                                                                        |
+| Plugin storage   | Download folder         | Storage holds the plugin's own data, out of the user's sight; the download folder holds the files the user saved through it, including text or JSON files the plugin wrote there                           |
 
 ## Related
 
