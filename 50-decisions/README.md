@@ -14,16 +14,20 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 
 ## Index
 
-| #                                                                  | Decision                                                             | Status   |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------- | -------- |
-| [0001](0001-documentation-in-a-separate-repository.md)             | Documentation in a separate repository                               | accepted |
-| [0002](0002-wissel-only-runs-on-the-desktop.md)                    | Wissel only runs on the desktop                                      | accepted |
-| [0003](0003-plugins-run-in-a-sandbox.md)                           | Plugins run in a sandbox                                             | accepted |
-| [0004](0004-a-plugin-leads-the-handling-of-a-link.md)              | A plugin leads the handling of a link; the host downloads and writes | accepted |
-| [0005](0005-plugins-sign-in-through-a-session-they-cannot-read.md) | Plugins sign in to sites through a session they cannot read          | accepted |
-| [0006](0006-the-sdk-lives-in-the-apps-repository.md)               | The SDK lives in the app's repository                                | accepted |
-| [0007](0007-the-app-is-built-on-electron.md)                       | The app is built on Electron                                         | accepted |
-| [0008](0008-code-is-under-mit-and-documentation-under-cc-by.md)    | Code is under MIT, documentation under CC BY 4.0                     | accepted |
+| #                                                                   | Decision                                                                     | Status   |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------- |
+| [0001](0001-documentation-in-a-separate-repository.md)              | Documentation in a separate repository                                       | accepted |
+| [0002](0002-wissel-only-runs-on-the-desktop.md)                     | Wissel only runs on the desktop                                              | accepted |
+| [0003](0003-plugins-run-in-a-sandbox.md)                            | Plugins run in a sandbox                                                     | accepted |
+| [0004](0004-a-plugin-leads-the-handling-of-a-link.md)               | A plugin leads the handling of a link; the host downloads and writes         | accepted |
+| [0005](0005-plugins-sign-in-through-a-session-they-cannot-read.md)  | Plugins sign in to sites through a session they cannot read                  | accepted |
+| [0006](0006-the-sdk-lives-in-the-apps-repository.md)                | The SDK lives in the app's repository                                        | accepted |
+| [0007](0007-the-app-is-built-on-electron.md)                        | The app is built on Electron                                                 | accepted |
+| [0008](0008-code-is-under-mit-and-documentation-under-cc-by.md)     | Code is under MIT, documentation under CC BY 4.0                             | accepted |
+| [0009](0009-the-plugin-contract-shares-the-apps-version.md)         | The plugin contract shares the app's version                                 | accepted |
+| [0010](0010-schemas-are-defined-with-zod.md)                        | Schemas are defined with zod                                                 | accepted |
+| [0011](0011-plugin-settings-use-wissels-own-format.md)              | Plugin settings use Wissel's own format, with texts in locale files          | accepted |
+| [0012](0012-revoked-plugins-are-switched-off-from-a-signed-list.md) | Revoked plugins are switched off from a signed list, without asking the user | accepted |
 
 ## Worth recording
 
