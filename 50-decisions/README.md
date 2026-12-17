@@ -14,11 +14,12 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 
 ## Index
 
-| #                                                      | Decision                               | Status   |
-| ------------------------------------------------------ | -------------------------------------- | -------- |
-| [0001](0001-documentation-in-a-separate-repository.md) | Documentation in a separate repository | accepted |
-| [0002](0002-wissel-only-runs-on-the-desktop.md)        | Wissel only runs on the desktop        | accepted |
-| [0003](0003-plugins-run-in-a-sandbox.md)               | Plugins run in a sandbox               | accepted |
+| #                                                      | Decision                                                             | Status   |
+| ------------------------------------------------------ | -------------------------------------------------------------------- | -------- |
+| [0001](0001-documentation-in-a-separate-repository.md) | Documentation in a separate repository                               | accepted |
+| [0002](0002-wissel-only-runs-on-the-desktop.md)        | Wissel only runs on the desktop                                      | accepted |
+| [0003](0003-plugins-run-in-a-sandbox.md)               | Plugins run in a sandbox                                             | accepted |
+| [0004](0004-a-plugin-leads-the-handling-of-a-link.md)  | A plugin leads the handling of a link; the host downloads and writes | accepted |
 
 ## Worth recording
 
