@@ -34,6 +34,7 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 | [0016](0016-a-plugin-is-a-zip-archive-named-wissel.md)                                 | A plugin is a zip archive with the .wissel extension                         | accepted |
 | [0017](0017-a-plugin-id-is-publisher-and-name.md)                                      | A plugin's id is its publisher and its name                                  | accepted |
 | [0018](0018-how-the-apps-code-is-laid-out.md)                                          | How the app's code is laid out                                               | accepted |
+| [0019](0019-hls-is-fetched-by-the-host-and-assembled-offline.md)                       | HLS is fetched by the host and assembled offline by ffmpeg                   | accepted |
 
 ## Worth recording
 
