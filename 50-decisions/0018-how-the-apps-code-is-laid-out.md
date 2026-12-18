@@ -1,0 +1,43 @@
+---
+title: 0018. How the app's code is laid out
+status: accepted
+updated: 2026-12-18
+---
+
+# 0018. How the app's code is laid out
+
+## Context
+
+The app runs in three kinds of process: the main process, the host's interface, and one sandbox per running plugin ([system-overview.md](../10-architecture/system-overview.md)). Nearly all of the logic — plugins, matching, sessions, the queue — lives in the main process. The interface shows the main process's state and passes the user's commands back. Everything that crosses from another process into the main process is checked against a schema ([ADR-0010](0010-schemas-are-defined-with-zod.md)).
+
+## Decision
+
+```
+wissel/
+├─ apps/desktop/
+│  ├─ src/main/        — the main process, by module
+│  ├─ src/preload/     — preload scripts of the interface and of the plugin sandbox
+│  ├─ src/renderer/    — the host's interface
+│  └─ src/sandbox/     — the page a plugin runs in
+├─ packages/sdk/       — @wissel/sdk
+└─ examples/           — plugins that test the contract until the SDK is published
+```
+
+- **The main process is split into modules**: `plugins`, `matching`, `runtime`, `sessions`, `downloads`, `postprocess`, `settings`, `ipc` and `storage`. Each module has a public `index.ts`, and no module imports another's internals. Dependencies point one way: `ipc` and `runtime` use the other modules, which use `storage`. A lint rule enforces this.
+- **The interface is laid out by screen**: `app/` starts it, `screens/` holds one folder per screen with its own components, `components/` holds what screens share on top of `@urapps/ui`, `state/` holds the zustand store that mirrors the main process together with the interface's own state, `ipc/` holds the client of the channel to the main process, and `i18n/` holds the host's texts for i18next. Screens do not import one another.
+- **The interface and the main process talk through a thin layer of our own** over `ipcRenderer.invoke` and events from the main process. Each channel is described by a zod schema shared by both sides.
+- **Each plugin sandbox gets a message port of its own** (`MessageChannelMain`), handed over when the sandbox starts, separate from the interface's channels. This is to be confirmed by a prototype before the runtime is built.
+- **`examples/` imports only `@wissel/sdk`**, enforced by a lint rule. Official plugins move to `wissel-plugins` once the SDK is published.
+
+## Alternatives considered
+
+- **Feature-Sliced Design for the interface.** Rejected: it pays off when an interface carries much business logic across many interacting features. Here the interface is a thin view of the main process; most slices would be a component and a re-export, and its entities are types the IPC schemas already define. The boundaries that matter are between processes and between modules of the main process.
+- **TanStack Router and TanStack Query in the interface.** Rejected: the app has a handful of screens and no address bar, so the current screen is state; and the data lives next door in the main process, which announces its own changes, so a cache of server requests has nothing to do.
+- **A library for the channel**, such as electron-trpc. Rejected: the channels are few, and zod already describes them.
+- **Example plugins in `wissel-plugins` from the start.** Rejected: until the SDK is published, every change to the contract would need edits in two repositories, the friction [ADR-0006](0006-the-sdk-lives-in-the-apps-repository.md) avoids.
+
+## Consequences
+
+- The rules that matter are checked by the linter: module boundaries in the main process, and the SDK as the only import of example plugins.
+- If the interface grows past what screens and shared components can hold, moving to a layered structure is cheap while it is small.
+- The interface re-renders from the zustand store; the main process is the only source of truth.
