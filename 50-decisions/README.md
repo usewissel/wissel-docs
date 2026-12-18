@@ -30,6 +30,7 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 | [0012](0012-revoked-plugins-are-switched-off-from-a-signed-list.md)                    | Revoked plugins are switched off from a signed list, without asking the user | accepted |
 | [0013](0013-the-app-is-built-with-electron-vite-and-packaged-with-electron-builder.md) | The app is built with electron-vite and packaged with electron-builder       | accepted |
 | [0014](0014-the-host-keeps-its-data-in-sqlite.md)                                      | The host keeps its data in SQLite                                            | accepted |
+| [0015](0015-match-patterns-use-urlpattern.md)                                          | Match patterns use URLPattern                                                | accepted |
 
 ## Worth recording
 
