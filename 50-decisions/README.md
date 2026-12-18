@@ -31,6 +31,7 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 | [0013](0013-the-app-is-built-with-electron-vite-and-packaged-with-electron-builder.md) | The app is built with electron-vite and packaged with electron-builder       | accepted |
 | [0014](0014-the-host-keeps-its-data-in-sqlite.md)                                      | The host keeps its data in SQLite                                            | accepted |
 | [0015](0015-match-patterns-use-urlpattern.md)                                          | Match patterns use URLPattern                                                | accepted |
+| [0016](0016-a-plugin-is-a-zip-archive-named-wissel.md)                                 | A plugin is a zip archive with the .wissel extension                         | accepted |
 
 ## Worth recording
 
