@@ -16,7 +16,7 @@ Plugins are web code, and the app is written in TypeScript, with an interface in
 
 ## Decision
 
-The host is an Electron app. Its interface is React, built with Vite and laid out by Feature-Sliced Design, with TanStack Router and Query, i18next, and `@urapps/ui`.
+The host is an Electron app. Its interface is React, built with Vite, with zustand for state, i18next for texts and `@urapps/ui` for components.
 
 The plugin sandbox is built on what Electron provides:
 
@@ -35,4 +35,4 @@ The plugin sandbox is built on what Electron provides:
 - The installer is large, Chromium and Node with ffmpeg on top, and the app takes more memory than a native one. Every running plugin adds a process.
 - Electron supports only its latest few major versions, so keeping the sandbox's foundation patched means upgrading Electron regularly.
 - Under Flatpak, Chromium's sandbox needs a helper (zypak) to work inside Flatpak's own.
-- Conventions for the main process, the messages between processes and packaging have to be established for this project.
+- Conventions for the main process, the messages between processes and packaging have to be established for this project ([ADR-0013](0013-the-app-is-built-with-electron-vite-and-packaged-with-electron-builder.md), [ADR-0018](0018-how-the-apps-code-is-laid-out.md)).
