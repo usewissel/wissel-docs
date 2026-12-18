@@ -32,7 +32,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Locale file** — a file in a plugin's archive holding the plugin's texts in one language: its name, its description, the labels of its settings. The manifest refers to these texts by key and names a default language.
 
-**Match pattern** — a pattern in the manifest describing the links a plugin handles; `*` stands for any link. The host filters plugins for a link by match patterns alone.
+**Match pattern** — a pattern in the manifest describing the links a plugin handles, in `URLPattern` syntax; `*` alone stands for any link. The host filters plugins for a link by match patterns alone.
 
 **Permission** — something a plugin declares in its manifest and the user sees before installing it: the sites it may reach (or every site), signing in to sites, the host's tools. A plugin cannot reach beyond its permissions.
 

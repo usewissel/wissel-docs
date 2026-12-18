@@ -14,7 +14,7 @@ Read [system-overview.md](system-overview.md) first: it shows where plugins sit 
 
 ## What a plugin is
 
-A plugin is a prebuilt archive:
+A plugin is a prebuilt archive, a zip file with the `.wissel` extension ([ADR-0016](../50-decisions/0016-a-plugin-is-a-zip-archive-named-wissel.md)):
 
 - **a manifest**, which the host reads without running anything;
 - **locale files**, one per language, holding the plugin's texts;
@@ -30,23 +30,23 @@ Plugins are written against `@wissel/sdk`, which holds the types of the contract
 
 The manifest tells the host everything it needs before running a plugin: whether the plugin fits a link, what it may reach, what to show the user at install.
 
-| Part           | Meaning                                                                                                                                                                                                                                                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity       | An id, unique and never changed. The plugin's session, storage, settings, download folder and history entries all belong to this id, so an update keeps them, and a plugin under a new id starts from nothing                                                                      |
-| Version        | The plugin's own version, semver                                                                                                                                                                                                                                                   |
-| API version    | The range of Wissel versions the plugin was built for, such as `^1.4.0`: the contract shares the app's version ([ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md)). The key does not carry the product's name, so a rename never breaks the contract |
-| Texts          | The name and the description, as keys into the locale files, and the default language ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                 |
-| Match patterns | The links the plugin handles. `*` stands for any link                                                                                                                                                                                                                              |
-| Probe          | Whether the plugin wants to be asked about links its patterns fit                                                                                                                                                                                                                  |
-| Permissions    | The sites the plugin may reach, or every site; whether it signs in to sites, and where their sign-in page is; which tools of the host it uses                                                                                                                                      |
-| Screen         | Whether the plugin has a screen of its own                                                                                                                                                                                                                                         |
-| Settings       | The plugin's settings in Wissel's own format, from which the host draws the form ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                      |
+| Part           | Meaning                                                                                                                                                                                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Identity       | An id of the form `publisher.name`, unique and never changed ([ADR-0017](../50-decisions/0017-a-plugin-id-is-publisher-and-name.md)). The plugin's session, storage, settings, download folder and history entries all belong to this id, so an update keeps them, and a plugin under a new id starts from nothing |
+| Version        | The plugin's own version, semver                                                                                                                                                                                                                                                                                   |
+| API version    | The range of Wissel versions the plugin was built for, such as `^1.4.0`: the contract shares the app's version ([ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md)). The key does not carry the product's name, so a rename never breaks the contract                                 |
+| Texts          | The name and the description, as keys into the locale files, and the default language ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                                                 |
+| Match patterns | The links the plugin handles, in `URLPattern` syntax; `*` alone stands for any link ([ADR-0015](../50-decisions/0015-match-patterns-use-urlpattern.md))                                                                                                                                                            |
+| Probe          | Whether the plugin wants to be asked about links its patterns fit                                                                                                                                                                                                                                                  |
+| Permissions    | The sites the plugin may reach, or every site; whether it signs in to sites, and where their sign-in page is; which tools of the host it uses                                                                                                                                                                      |
+| Screen         | Whether the plugin has a screen of its own                                                                                                                                                                                                                                                                         |
+| Settings       | The plugin's settings in Wissel's own format, from which the host draws the form ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                                                      |
 
 An illustrative manifest:
 
 ```json
 {
-  "id": "org.example.archive",
+  "id": "example.archive",
   "version": "1.2.0",
   "apiVersion": "^0.3.0",
   "defaultLocale": "en",
@@ -148,7 +148,7 @@ Using the picker is up to the plugin. It may ask on its own screen instead, or n
 
 `enqueue` turns a download request into a download item in the host's queue and returns without waiting for the download. A request carries:
 
-- **the streams**, each an address with the headers it needs;
+- **the streams**, each an address with the headers it needs; an HLS media playlist counts as one stream, whose segments the host fetches itself ([ADR-0019](../50-decisions/0019-hls-is-fetched-by-the-host-and-assembled-offline.md));
 - **a post-processing step**, if the streams have to be merged or converted;
 - **the path** of the result, relative to the plugin's download folder;
 - **the item key**, the plugin's own identifier for what is being downloaded, such as the id the source gives it;
@@ -210,7 +210,7 @@ The contract is `@wissel/sdk`, and it shares the app's version ([ADR-0009](../50
 - What opens the sign-in window — the plugin asking, the user from the plugin's settings, or both — and how the host tells that signing in succeeded.
 - What opening a plugin without a screen does, when the user clicks its card without a link.
 - How a download whose addresses expired in a long queue gets fresh ones; the item key is the hook for asking the plugin.
-- How a plugin's id is kept unique outside the catalog, when two plugins installed from files claim the same one.
+- How the host treats a plugin installed from a file under a publisher the catalog reserves for someone else.
 - Limits on the size and kind of files `ctx.files.write` accepts.
 - Whether the sandbox forbids evaluating code at run time.
 - How a plugin reaches its locale files at run time, for its screen and its messages.

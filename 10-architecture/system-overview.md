@@ -43,7 +43,7 @@ flowchart LR
 - **Sessions** — one browser session per plugin, with its cookies and the filter that limits its requests to the sites it declared. Sign-in windows run in it.
 - **Downloads** — the queue, retries, progress, cancelling and the history; saving files into download folders.
 - **Post-processing** — the operations run on downloaded streams with ffmpeg.
-- **Storage** — plugin settings, kept by the schema each plugin declares, and plugin storage.
+- **Storage** — plugin settings, kept by the schema each plugin declares, and plugin storage. Everything the host keeps lives in one SQLite database ([ADR-0014](../50-decisions/0014-the-host-keeps-its-data-in-sqlite.md)).
 
 **The host interface** is the host's own window: the link field and plugin cards, the picker, the downloads, the settings forms, and the tabs that hold plugin screens.
 
