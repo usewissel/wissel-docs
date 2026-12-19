@@ -15,7 +15,7 @@ A plugin's manifest lists the links it handles, and the host matches a link agai
 Match patterns are written in the syntax of `URLPattern`, the web standard, which matches the protocol, host, path and query of a link separately. A pattern of `*` alone stands for any link.
 
 - **The host checks every pattern when a plugin is installed**, and refuses a manifest with a pattern that does not parse.
-- **Matching runs in the main process.** If the Node inside Electron lacks `URLPattern`, a polyfill provides it.
+- **Matching runs in the main process**, where `URLPattern` is a global; no polyfill is needed ([main-process.md](../10-architecture/main-process.md#data)).
 
 ## Alternatives considered
 
@@ -26,3 +26,4 @@ Match patterns are written in the syntax of `URLPattern`, the web standard, whic
 
 - An author can try a pattern in any browser's console, with `new URLPattern(...)`.
 - Patterns can be as narrow as a path and a query parameter, which keeps plugins from claiming links they do not handle.
+- A pattern that leaves out the query and the fragment matches any of them; it never matches another subdomain or another scheme.

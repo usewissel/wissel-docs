@@ -26,7 +26,7 @@ wissel/
 - **The main process is split into modules**: `plugins`, `matching`, `runtime`, `sessions`, `downloads`, `postprocess`, `settings`, `ipc` and `storage`. Each module has a public `index.ts`, and no module imports another's internals. Dependencies point one way: `ipc` and `runtime` use the other modules, which use `storage`. A lint rule enforces this.
 - **The interface is laid out by screen**: `app/` starts it, `screens/` holds one folder per screen with its own components, `components/` holds what screens share on top of `@urapps/ui`, `state/` holds the zustand store that mirrors the main process together with the interface's own state, `ipc/` holds the client of the channel to the main process, and `i18n/` holds the host's texts for i18next. Screens do not import one another.
 - **The interface and the main process talk through a thin layer of our own** over `ipcRenderer.invoke` and events from the main process. Each channel is described by a zod schema shared by both sides.
-- **Each plugin sandbox gets a message port of its own** (`MessageChannelMain`), handed over when the sandbox starts, separate from the interface's channels. This is to be confirmed by a prototype before the runtime is built.
+- **Each plugin sandbox gets a message port of its own** (`MessageChannelMain`), handed over when the sandbox starts, separate from the interface's channels. A prototype confirmed it ([main-process.md](../10-architecture/main-process.md#a-plugins-sandbox)).
 - **`examples/` imports only `@wissel/sdk`**, enforced by a lint rule. Official plugins move to `wissel-plugins` once the SDK is published.
 
 ## Alternatives considered

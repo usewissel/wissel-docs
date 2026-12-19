@@ -1,16 +1,16 @@
 ---
 title: Plugin contract
 status: draft
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # Plugin contract
 
 What a plugin is made of, what the host does with it, what a plugin may ask of the host, and the rules on both sides. It is the reference for writing `@wissel/sdk` and the host's plugin runtime, and for writing a plugin before either exists.
 
-No code exists yet. The sketches below show the shape of things and their names are illustrative. Once the SDK's types exist, they are the source of truth for names and fields, and this document keeps only what the types cannot say: the rules, the guarantees and the reasons.
+No SDK or host code exists yet. The sketches below show the shape of things and their names are illustrative. Once the SDK's types exist, they are the source of truth for names and fields, and this document keeps only what the types cannot say: the rules, the guarantees and the reasons.
 
-Read [system-overview.md](system-overview.md) first: it shows where plugins sit in the host. The terms are defined in the [glossary](../00-overview/glossary.md). The decisions this contract rests on are [ADR-0003](../50-decisions/0003-plugins-run-in-a-sandbox.md) (the sandbox), [ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md) (the plugin leads, the host downloads and writes), [ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md) (signing in), [ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md) (versions), [ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md) (schemas), [ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md) (settings and texts) and [ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md) (revocation).
+Read [system-overview.md](system-overview.md) first: it shows where plugins sit in the host. The terms are defined in the [glossary](../00-overview/glossary.md). The decisions this contract rests on are [ADR-0003](../50-decisions/0003-plugins-run-in-a-sandbox.md) (the sandbox), [ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md) (the plugin leads, the host downloads and writes), [ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md) (signing in), [ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md) (versions), [ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md) (schemas), [ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md) (settings and texts), [ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md) (revocation), [ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md) (requests and downloads) and [ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md) (the code a sandbox runs). How the host implements the sandbox and the requests is in [main-process.md](main-process.md).
 
 ## What a plugin is
 
@@ -22,7 +22,7 @@ A plugin is a prebuilt archive, a zip file with the `.wissel` extension ([ADR-00
 - **the plugin's screen**, if it has one, bundled the same way;
 - **an icon.**
 
-The archive has no dependencies and no install scripts: whatever a plugin uses is bundled into it, and nothing runs when it is installed. Plugins are web code — TypeScript compiled to JavaScript — with no Node, no `fs`, no `child_process` and no Node libraries. What the sandbox itself offers, such as `DOMParser` and `JSON` for parsing, is available; everything else comes through the context.
+The archive has no dependencies and no install scripts: whatever a plugin uses is bundled into it, and nothing runs when it is installed. Plugins are web code — TypeScript compiled to JavaScript — with no Node, no `fs`, no `child_process` and no Node libraries. What the sandbox itself offers, such as `DOMParser` and `JSON` for parsing, is available; everything else comes through the context. A plugin runs only the code in its archive: its sandbox refuses to evaluate strings as code, to run WebAssembly and to load scripts from anywhere else, and makes no request of its own outside the plugin's files ([ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md)).
 
 Plugins are written against `@wissel/sdk`, which holds the types of the contract, the manifest schema, helpers, and a stand-in context for tests ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)). The schemas are defined with zod and the types inferred from them; the manifest's schema is also published as JSON Schema, for editors and for the catalog's checks ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)). The SDK does not carry the transport between the sandbox and the host: the host supplies the context at run time.
 
@@ -74,7 +74,7 @@ Permissions are shown to the user before installing and enforced by the host at 
 2. **Matching.** When the user gives the host a link, it compares it with the match patterns of every installed plugin. A plugin that declares a probe is started and asked, but only once its patterns have fitted.
 3. **Start.** The host starts a plugin's sandbox when the user calls on it: hands it a link, or opens its screen. The host never starts a plugin on its own.
 4. **Calls.** The host calls an entry point with a context. Every call can be cancelled.
-5. **Stop.** The host may stop a plugin whenever no call is running and its screen is closed. A plugin keeps nothing in memory between runs that it cannot afford to lose; what has to last goes to its storage.
+5. **Stop.** The host may stop a plugin whenever no call is running and its screen is closed. A plugin keeps nothing between runs that it cannot afford to lose, neither in memory nor in its sandbox's web storage, which is cleared when it stops; what has to last goes to its storage.
 6. **Update.** The host replaces the archive and keeps everything bound to the plugin's id. If the new version asks for more permissions than the user granted, the plugin is switched off until the user agrees again. When a plugin is updated in the middle of a call is not decided yet.
 7. **Revocation.** A plugin on the revocation list is switched off on every computer and is not started again. The list is signed and versioned; the host keeps the last one it got and never asks the user what to do when a fresh one cannot be fetched ([ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md)).
 8. **Removal.** The host deletes the plugin's session, storage and settings. The files in its download folder stay: they are the user's.
@@ -132,7 +132,9 @@ Every capability is asynchronous, since each call crosses from the sandbox to th
 
 ### Requests: `ctx.http`
 
-The host makes the request on the plugin's behalf, in the plugin's session. Only the sites the plugin declared are reachable; anything else is refused. If the user signed in, the session's cookies go with the request; the plugin never sees them, and response headers that would carry cookies are not passed back to it. The host is not a browser page, so the same-origin rules of the web do not limit these requests.
+The host makes the request on the plugin's behalf, in the plugin's session ([ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md)). Only the sites the plugin declared are reachable; anything else is refused, and so is a redirect that leads elsewhere. The plugin learns the address a request finally reached. If the user signed in, the session's cookies go with the request; the plugin never sees them, and response headers that would carry cookies are not passed back to it. The host is not a browser page, so the same-origin rules of the web do not limit these requests.
+
+A plugin may set the headers a site checks, such as `Referer`, but not `Cookie`: the cookies that go with a request are the session's alone, the same whether or not the user signed in. The User-Agent is the one the user chose in the app's settings, unless the plugin sets its own for a request.
 
 ### Pages: `ctx.browser`
 
@@ -164,7 +166,7 @@ Writes a text or JSON file, such as metadata next to the media, at a path relati
 
 ### Storage and settings: `ctx.storage`, `ctx.settings`
 
-Storage is the plugin's own data, a store of keys and JSON values held by the host apart from the download folder and out of the user's sight. It lasts across runs and updates and is deleted with the plugin. A plugin that tracks something over time, such as which items of a list it has already offered, keeps that here.
+Storage is the plugin's own data, a store of keys and JSON values held by the host apart from the download folder and out of the user's sight. It lasts across runs and updates and is deleted with the plugin. A plugin that tracks something over time, such as which items of a list it has already offered, keeps that here. It is the only store of a plugin that lasts: `localStorage` and IndexedDB work in its sandbox but last only while the plugin runs, so that what a plugin keeps is always in one place the host can see and delete.
 
 Settings are read only. The user changes them in the form the host draws from the settings in the manifest, and the host checks stored values against them; a plugin never draws its own settings form, even on its own screen.
 
@@ -188,8 +190,8 @@ What the host guarantees:
 
 What a plugin must keep to:
 
-- Everything it uses is bundled; it loads no code at run time. Whether the sandbox enforces this is not decided yet.
-- It keeps nothing in memory that has to survive a stop.
+- Everything it uses is bundled; it loads no code at run time. The sandbox enforces this ([ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md)), so a bundled library that generates code at run time fails there, and so does WebAssembly.
+- It keeps nothing in memory or in its sandbox's web storage that has to survive a stop.
 - It stops promptly when `ctx.signal` is aborted.
 - Its probe, if it has one, looks at the link alone.
 
@@ -212,7 +214,8 @@ The contract is `@wissel/sdk`, and it shares the app's version ([ADR-0009](../50
 - How a download whose addresses expired in a long queue gets fresh ones; the item key is the hook for asking the plugin.
 - How the host treats a plugin installed from a file under a publisher the catalog reserves for someone else.
 - Limits on the size and kind of files `ctx.files.write` accepts.
-- Whether the sandbox forbids evaluating code at run time.
+- How a plugin's screen plays audio and video from its sites. Images come through `ctx.http` and are shown as blobs ([ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md)).
+- Limits on `ctx.http`: the largest response it hands to a plugin and how long it waits. A response larger than that is a download, not a request.
 - How a plugin reaches its locale files at run time, for its screen and its messages.
 - The post-processing operations available at the start.
 - What happens to a call that is running when its plugin is updated.

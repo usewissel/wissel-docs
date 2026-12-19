@@ -20,7 +20,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Source** — a website a plugin gets media from. One plugin may serve several sources, and several plugins may serve the same one.
 
-**Sandbox** — the isolated process a plugin runs in: no access to the system, no Node, only the host's API and the sites the plugin declared.
+**Sandbox** — the isolated process a plugin runs in: no access to the system, no Node, and no network of its own. It reaches sites only through the host, which makes the plugin's requests in the plugin's session.
 
 **Official plugin** — a plugin written by Wissel's maintainers. It runs in the same sandbox and under the same permissions as any other; there is no trusted tier.
 

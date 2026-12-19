@@ -20,8 +20,8 @@ The host is an Electron app. Its interface is React, built with Vite, with zusta
 
 The plugin sandbox is built on what Electron provides:
 
-- **A sandboxed renderer per plugin**, with context isolation and no Node integration.
-- **A session per plugin** (`session.fromPartition`), holding the plugin's cookies.
+- **A sandboxed renderer per plugin**, with context isolation and no Node integration, in a session of its own that has no network ([ADR-0021](0021-a-plugin-runs-only-the-code-it-ships.md)).
+- **A session per plugin** (`session.fromPartition`), holding the plugin's cookies, in which the main process makes the plugin's requests ([ADR-0020](0020-a-plugins-requests-and-downloads-go-through-net-request.md)).
 - **Request filtering on that session** (`webRequest`), which limits the plugin to the sites it declared.
 - **A protocol of the host's own** to serve a plugin's files to its sandbox.
 
