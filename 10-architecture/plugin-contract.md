@@ -1,14 +1,14 @@
 ---
 title: Plugin contract
 status: draft
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Plugin contract
 
-What a plugin is made of, what the host does with it, what a plugin may ask of the host, and the rules on both sides. It is the reference for writing `@wissel/sdk` and the host's plugin runtime, and for writing a plugin before either exists.
+What a plugin is made of, what the host does with it, what a plugin may ask of the host, and the rules on both sides. It is the reference for writing the host's plugin runtime and for writing plugins.
 
-No SDK or host code exists yet. The sketches below show the shape of things and their names are illustrative. Once the SDK's types exist, they are the source of truth for names and fields, and this document keeps only what the types cannot say: the rules, the guarantees and the reasons.
+No host code exists yet; the SDK does. `@wissel/sdk`, in `packages/sdk` of the `wissel` repository, holds the contract's types and schemas, and they are the source of truth for names and fields. The names below are the SDK's; this document keeps what the types cannot say: the rules, the guarantees and the reasons. Where something here is decided but not yet in the SDK, it says so.
 
 Read [system-overview.md](system-overview.md) first: it shows where plugins sit in the host. The terms are defined in the [glossary](../00-overview/glossary.md). The decisions this contract rests on are [ADR-0003](../50-decisions/0003-plugins-run-in-a-sandbox.md) (the sandbox), [ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md) (the plugin leads, the host downloads and writes), [ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md) (signing in), [ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md) (versions), [ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md) (schemas), [ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md) (settings and texts), [ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md) (revocation), [ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md) (requests and downloads) and [ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md) (the code a sandbox runs). How the host implements the sandbox and the requests is in [main-process.md](main-process.md).
 
@@ -24,23 +24,35 @@ A plugin is a prebuilt archive, a zip file with the `.wissel` extension ([ADR-00
 
 The archive has no dependencies and no install scripts: whatever a plugin uses is bundled into it, and nothing runs when it is installed. Plugins are web code — TypeScript compiled to JavaScript — with no Node, no `fs`, no `child_process` and no Node libraries. What the sandbox itself offers, such as `DOMParser` and `JSON` for parsing, is available; everything else comes through the context. A plugin runs only the code in its archive: its sandbox refuses to evaluate strings as code, to run WebAssembly and to load scripts from anywhere else, and makes no request of its own outside the plugin's files ([ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md)).
 
-Plugins are written against `@wissel/sdk`, which holds the types of the contract, the manifest schema, helpers, and a stand-in context for tests ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)). The schemas are defined with zod and the types inferred from them; the manifest's schema is also published as JSON Schema, for editors and for the catalog's checks ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)). The SDK does not carry the transport between the sandbox and the host: the host supplies the context at run time.
+Plugins are written against `@wissel/sdk` ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)), which has four entries:
+
+| Entry                              | For                                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@wissel/sdk`                      | Plugins: the contract's types, `definePlugin`, `safeFileName`. Nothing behind it imports zod at run time, so zod never reaches a plugin's bundle                    |
+| `@wissel/sdk/schemas`              | The host, plugin builds and the catalog's checks: every schema of the contract, defined with zod ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)) |
+| `@wissel/sdk/testing`              | Plugin tests: `createTestContext`, a stand-in context ([Testing a plugin](#testing-a-plugin))                                                                       |
+| `@wissel/sdk/manifest.schema.json` | Editors: the manifest's schema as JSON Schema. It cannot express every rule, so a full check needs `@wissel/sdk/schemas`                                            |
+
+The SDK does not carry the transport between the sandbox and the host: the host supplies the context at run time.
 
 ## The manifest
 
 The manifest tells the host everything it needs before running a plugin: whether the plugin fits a link, what it may reach, what to show the user at install.
 
-| Part           | Meaning                                                                                                                                                                                                                                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Identity       | An id of the form `publisher.name`, unique and never changed ([ADR-0017](../50-decisions/0017-a-plugin-id-is-publisher-and-name.md)). The plugin's session, storage, settings, download folder and history entries all belong to this id, so an update keeps them, and a plugin under a new id starts from nothing |
-| Version        | The plugin's own version, semver                                                                                                                                                                                                                                                                                   |
-| API version    | The range of Wissel versions the plugin was built for, such as `^1.4.0`: the contract shares the app's version ([ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md)). The key does not carry the product's name, so a rename never breaks the contract                                 |
-| Texts          | The name and the description, as keys into the locale files, and the default language ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                                                 |
-| Match patterns | The links the plugin handles, in `URLPattern` syntax; `*` alone stands for any link ([ADR-0015](../50-decisions/0015-match-patterns-use-urlpattern.md))                                                                                                                                                            |
-| Probe          | Whether the plugin wants to be asked about links its patterns fit                                                                                                                                                                                                                                                  |
-| Permissions    | The sites the plugin may reach, or every site; whether it signs in to sites, and where their sign-in page is; which tools of the host it uses                                                                                                                                                                      |
-| Screen         | Whether the plugin has a screen of its own                                                                                                                                                                                                                                                                         |
-| Settings       | The plugin's settings in Wissel's own format, from which the host draws the form ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                                                      |
+| Part           | Meaning                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Identity       | `id`, of the form `publisher.name`, at most 64 characters, unique and never changed ([ADR-0017](../50-decisions/0017-a-plugin-id-is-publisher-and-name.md)). The plugin's session, storage, settings, download folder and history entries all belong to this id, so an update keeps them, and a plugin under a new id starts from nothing                                                              |
+| Version        | `version`, the plugin's own, semver                                                                                                                                                                                                                                                                                                                                                                    |
+| API version    | `apiVersion`, a caret range on a minor version of Wissel, such as `^1.4.0`: the contract shares the app's version ([ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md)). Only the minor version is named, since a minor version only adds and any wider range would claim a future major. The key does not carry the product's name, so a rename never breaks the contract |
+| Files          | `main`, the plugin's code; `icon`; `locales`, the folder of locale files. Paths inside the archive, under the same rules as every other path ([Paths](#paths))                                                                                                                                                                                                                                         |
+| Texts          | `name` and `description`, as `%key%` references into the locale files, and `defaultLocale` ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                                                                                                                                |
+| Match patterns | `matches`: the links the plugin handles, in `URLPattern` syntax without regular-expression groups, or `*` alone for any link ([ADR-0015](../50-decisions/0015-match-patterns-use-urlpattern.md)). Matching runs in the main process, where a backtracking expression from someone else's manifest could hang the host                                                                                  |
+| Probe          | `probe`: whether the plugin wants to be asked about links its patterns fit                                                                                                                                                                                                                                                                                                                             |
+| Permissions    | `permissions.sites`: the sites the plugin may reach ([Sites](#sites)). `permissions.signIn`: the sign-in pages it opens, each an `https:` address on a declared site. `permissions.tools`: the host's tools it uses, `ffmpeg` or none                                                                                                                                                                  |
+| Screen         | `screen`: whether the plugin has a screen of its own                                                                                                                                                                                                                                                                                                                                                   |
+| Settings       | `settings`: the plugin's settings in Wissel's own format, from which the host draws the form ([ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md))                                                                                                                                                                                                                              |
+
+Every object in a manifest is strict: an unknown key, a typo included, is refused. `probe`, `screen`, `settings`, `signIn` and `tools` may be left out, which is why the SDK has two types: `ManifestInput` as an author writes it, `Manifest` as the host holds it.
 
 An illustrative manifest:
 
@@ -48,19 +60,18 @@ An illustrative manifest:
 {
   "id": "example.archive",
   "version": "1.2.0",
-  "apiVersion": "^0.3.0",
+  "apiVersion": "^0.1.0",
+  "main": "plugin.js",
+  "icon": "icon.png",
+  "locales": "locales",
   "defaultLocale": "en",
   "name": "%name%",
   "description": "%description%",
   "matches": ["https://archive.org/details/*"],
-  "probe": false,
   "permissions": {
     "sites": ["archive.org", "*.archive.org"],
-    "signIn": null,
     "tools": ["ffmpeg"]
-  },
-  "screen": false,
-  "settings": []
+  }
 }
 ```
 
@@ -68,9 +79,15 @@ The texts the manifest refers to live in the locale files, one per language, key
 
 Permissions are shown to the user before installing and enforced by the host at run time. A plugin cannot widen them from its code, and a call outside them is refused with an error: the host never asks the user for more access while a plugin runs.
 
+### Sites
+
+The sites a plugin declares are host names. `archive.org` is that name exactly; `*.archive.org` is its subdomains at any depth, but not `archive.org` itself, so a plugin that needs both lists both. A site carries no scheme, port or path: on a declared site both `http:` and `https:` are reachable, on any port. `*`, alone in the list, stands for every site.
+
+Every site means every public address. Before each request the host checks the address a name resolved to, and refuses one in the local network or on the user's own computer, for `*` and for declared names alike: a declared name that someone points at the local network, as DNS rebinding does, is refused like any other. A plugin whose work is in the local network declares the addresses it needs, IP addresses or `localhost` for the user's own computer; the host reaches exactly those, and the user sees them at install as a separate warning. The SDK does not accept addresses in `sites` yet.
+
 ## Lifecycle
 
-1. **Install.** The host checks the archive (against the catalog's hash, if it comes from the catalog), reads the manifest and shows the user what the plugin may reach. Nothing runs.
+1. **Install.** The host checks the archive (against the catalog's hash, if it comes from the catalog), reads the manifest and shows the user what the plugin may reach, with a separate warning for addresses in the local network or on the user's own computer. Nothing runs.
 2. **Matching.** When the user gives the host a link, it compares it with the match patterns of every installed plugin. A plugin that declares a probe is started and asked, but only once its patterns have fitted.
 3. **Start.** The host starts a plugin's sandbox when the user calls on it: hands it a link, or opens its screen. The host never starts a plugin on its own.
 4. **Calls.** The host calls an entry point with a context. Every call can be cancelled.
@@ -81,6 +98,8 @@ Permissions are shown to the user before installing and enforced by the host at 
 
 ## Entry points
 
+A plugin's code exports its entry points as its default export, wrapped in `definePlugin`, which gives `ctx` its type.
+
 ### `handle(url, ctx)`
 
 Called when the user hands a link to the plugin. From here the plugin leads ([ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md)): it may make requests, ask the user to choose through the picker, queue downloads, write its own files, open its screen with the link — or any combination of these, or nothing but report that the link offers nothing.
@@ -88,21 +107,26 @@ Called when the user hands a link to the plugin. From here the plugin leads ([AD
 `handle` returns once the plugin's part is done. Queued downloads do not keep it running: they belong to the host. If `handle` throws, the host shows the user that the plugin failed. If the user cancels, `ctx.signal` is aborted, and the plugin is expected to stop promptly.
 
 ```ts
-async function handle(url: string, ctx: Context): Promise<void> {
-  const page = await ctx.http.get(url);
-  const variants = parseVariants(page);
+import { definePlugin, safeFileName } from '@wissel/sdk';
 
-  const choice = await ctx.ui.choose({ title: variants.title, options: variants.options });
-  if (!choice) return;
+export default definePlugin({
+  async handle(url, ctx) {
+    const page = await ctx.http.get(url);
+    const item = parseItem(await page.text());
 
-  await ctx.downloads.enqueue({
-    streams: choice.streams,
-    postprocess: { op: 'merge', container: 'mp4' },
-    path: `${variants.title}.mp4`,
-    key: variants.id,
-  });
-  await ctx.files.write(`${variants.title}.json`, JSON.stringify(variants.meta));
-}
+    // Options may carry fields of their own, such as `url`; the picker sees only its own fields.
+    const choice = await ctx.ui.choose({ title: item.title, options: item.variants });
+    if (!choice) return;
+
+    await ctx.downloads.enqueue({
+      streams: [{ url: choice.url }],
+      path: safeFileName(item.title, choice.extension),
+      key: item.id,
+      title: item.title,
+    });
+    await ctx.files.write(safeFileName(item.title, '.json'), JSON.stringify(item.meta));
+  },
+});
 ```
 
 ### `probe(url)`
@@ -111,30 +135,32 @@ Optional, declared in the manifest. Called during matching, for a link the plugi
 
 ### The screen
 
-If the plugin has a screen, the host opens it in a tab, either from `handle` with a link or when the user opens the plugin. The screen gets the same context as `handle`, and the host's theme as CSS variables (colours, fonts, light or dark); `@urapps/ui` is the plugin author's option, not a requirement. Whatever the screen saves goes through the same queue. The screen talks only to the host, through the context: it never reaches the host's own interface or another plugin.
+If the plugin has a screen, the host opens it in a tab, either from `handle` with a link or when the user opens the plugin. The screen gets the same context as `handle`, and the host's theme as CSS variables (colours, fonts, light or dark); `@urapps/ui` is the plugin author's option, not a requirement. Whatever the screen saves goes through the same queue. The screen talks only to the host, through the context: it never reaches the host's own interface or another plugin. Screens are not in the SDK yet.
 
 ## The context
 
 Every capability is asynchronous, since each call crosses from the sandbox to the host.
 
-| Capability      | What it does                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `ctx.http`      | Makes a request in the plugin's session                                                     |
-| `ctx.browser`   | Opens a page in a browser view in the plugin's session, and runs the plugin's scripts in it |
-| `ctx.ui`        | Shows the picker; opens the plugin's screen                                                 |
-| `ctx.downloads` | Queues a download; tells which of the plugin's item keys were downloaded                    |
-| `ctx.files`     | Writes a text or JSON file into the plugin's download folder                                |
-| `ctx.storage`   | Keeps the plugin's own data between runs                                                    |
-| `ctx.settings`  | Reads the plugin's settings                                                                 |
-| `ctx.tools`     | Runs typed operations of the host's tools                                                   |
-| `ctx.progress`  | Reports the progress of the current call                                                    |
-| `ctx.signal`    | Tells the plugin the current call was cancelled                                             |
+| Capability      | What it does                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| `ctx.http`      | `request(request)` and `get(url, { headers })`: a request in the plugin's session                               |
+| `ctx.browser`   | Opens a page in a browser view in the plugin's session, and runs the plugin's scripts in it. Not in the SDK yet |
+| `ctx.ui`        | `choose(request)`: the picker. Opening the plugin's screen is not in the SDK yet                                |
+| `ctx.downloads` | `enqueue(request)` queues a download; `downloaded(keys)` tells which of the plugin's item keys were downloaded  |
+| `ctx.files`     | `write(path, content)`: a text file in the plugin's download folder                                             |
+| `ctx.storage`   | `get`, `set`, `delete` and `keys` over the plugin's own JSON values                                             |
+| `ctx.settings`  | `get()`: the plugin's settings                                                                                  |
+| `ctx.tools`     | Typed operations of the host's tools. Not in the SDK yet                                                        |
+| `ctx.progress`  | `progress({ fraction })`: how far the current call has got                                                      |
+| `ctx.signal`    | An `AbortSignal`, aborted when the current call is cancelled                                                    |
 
 ### Requests: `ctx.http`
 
-The host makes the request on the plugin's behalf, in the plugin's session ([ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md)). Only the sites the plugin declared are reachable; anything else is refused, and so is a redirect that leads elsewhere. The plugin learns the address a request finally reached. If the user signed in, the session's cookies go with the request; the plugin never sees them, and response headers that would carry cookies are not passed back to it. The host is not a browser page, so the same-origin rules of the web do not limit these requests.
+The host makes the request on the plugin's behalf, in the plugin's session ([ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md)). Only the plugin's sites are reachable ([Sites](#sites)); anything else is refused, and so is a redirect that leads elsewhere. If the user signed in, the session's cookies go with the request. The host is not a browser page, so the same-origin rules of the web do not limit these requests.
 
-A plugin may set the headers a site checks, such as `Referer`, but not `Cookie`: the cookies that go with a request are the session's alone, the same whether or not the user signed in. The User-Agent is the one the user chose in the app's settings, unless the plugin sets its own for a request.
+A request has a URL, a method, headers and, unless it is a `GET` or a `HEAD`, a body. A plugin may set the headers a site checks, such as `Referer`. It may not set `Cookie`, since the cookies of a request are the session's alone, the same whether or not the user signed in; nor `Host`, which would lead a request on a shared server past the sites the plugin declared; nor `Proxy-*` or the headers the network stack writes itself. The User-Agent is the one the user chose in the app's settings, unless the plugin sets its own for a request.
+
+The response tells the address the request finally reached after its redirects, the status, the headers with lower-case names, and the body as bytes, with `text()` and `json()` to read it. `Set-Cookie` is never among the headers: the session stores cookies on its own, and the plugin never sees them. How large a response may be and how long a request may take are not decided yet.
 
 ### Pages: `ctx.browser`
 
@@ -142,41 +168,61 @@ Opens a page in a browser view running in the plugin's session — for pages tha
 
 ### The picker: `ctx.ui.choose`
 
-Asks the host to show the picker with the options the plugin gives — each one a variant, with what the user needs to choose: a label, a size, a thumbnail. It resolves with the user's choice, or with nothing if the user dismissed it. The host may answer without showing anything, from a choice the user asked it to remember for this plugin.
+Asks the host to show the picker. Each option is a variant, with what the user needs to choose: a label, optional details, a size, a thumbnail. Each also has an `id`, unique among the options and naming the same variant from one link to the next, so that the host can remember a choice. The plugin's options may carry fields of their own, such as the address to download; the picker receives only its own fields, and `choose` resolves with the plugin's own option object, or with `null` if the user dismissed the picker. The host may answer without showing anything, from a choice the user asked it to remember for this plugin.
 
-Using the picker is up to the plugin. It may ask on its own screen instead, or not ask at all.
+The picker offers one choice at a time. Using it is up to the plugin: it may ask on its own screen instead, or not ask at all.
 
 ### Downloads: `ctx.downloads`
 
 `enqueue` turns a download request into a download item in the host's queue and returns without waiting for the download. A request carries:
 
-- **the streams**, each an address with the headers it needs; an HLS media playlist counts as one stream, whose segments the host fetches itself ([ADR-0019](../50-decisions/0019-hls-is-fetched-by-the-host-and-assembled-offline.md));
-- **a post-processing step**, if the streams have to be merged or converted;
-- **the path** of the result, relative to the plugin's download folder;
+- **the streams**, each an address with the headers it needs, and whether it is a plain file or an HLS media playlist, whose segments the host fetches itself ([ADR-0019](../50-decisions/0019-hls-is-fetched-by-the-host-and-assembled-offline.md)). For now a request holds exactly one stream: merging several needs a post-processing step, which the contract does not offer yet;
+- **the path** of the result, relative to the plugin's download folder ([Paths](#paths));
 - **the item key**, the plugin's own identifier for what is being downloaded, such as the id the source gives it;
 - **what to show** in the queue and the history: a title, a thumbnail.
 
-The streams are downloaded in the plugin's session and through its filter, like its requests: a download is no way around the plugin's permissions. A path that tries to leave the download folder is refused.
+The streams are downloaded in the plugin's session and through its filter, like its requests: a download is no way around the plugin's permissions.
 
-The plugin asks the history which of its item keys were downloaded, and so learns about downloads that finished while it was not running. The history, not the plugin, is the record of what was downloaded.
+`downloaded(keys)` answers with the keys, among those given, whose downloads finished. A plugin learns this way about downloads that finished while it was not running: the history, not the plugin, is the record of what was downloaded.
 
 ### Files: `ctx.files.write`
 
-Writes a text or JSON file, such as metadata next to the media, at a path relative to the plugin's download folder. A path that tries to leave the folder is refused. Like every file the host saves, it carries the operating system's mark of a file from the internet. Limits on the size and kind of such files are not decided yet.
+Writes a text file, such as metadata in JSON next to the media, at a path relative to the plugin's download folder ([Paths](#paths)). Like every file the host saves, it carries the operating system's mark of a file from the internet. Limits on the size of such files are not decided yet.
+
+### Paths
+
+A path a plugin gives, for a download or a file, is relative to its download folder: segments joined by `/`, each a name every desktop system takes as it is. A path is refused if it is absolute, climbs out of the folder, holds a backslash or a drive letter, has a segment that starts with a dot or ends with a dot or a space, uses a name Windows reserves, holds a control or bidirectional-override character, or has a segment longer than 255 bytes. `safeFileName(text, extension)` turns any text, such as a title from a site, into a name that passes.
 
 ### Storage and settings: `ctx.storage`, `ctx.settings`
 
 Storage is the plugin's own data, a store of keys and JSON values held by the host apart from the download folder and out of the user's sight. It lasts across runs and updates and is deleted with the plugin. A plugin that tracks something over time, such as which items of a list it has already offered, keeps that here. It is the only store of a plugin that lasts: `localStorage` and IndexedDB work in its sandbox but last only while the plugin runs, so that what a plugin keeps is always in one place the host can see and delete.
 
-Settings are read only. The user changes them in the form the host draws from the settings in the manifest, and the host checks stored values against them; a plugin never draws its own settings form, even on its own screen.
+Settings are read only. The user changes them in the form the host draws from the settings in the manifest, and the host checks stored values against them; a plugin never draws its own settings form, even on its own screen. `definePlugin` takes the type of the settings, so that `ctx.settings.get()` returns it.
 
 ### Tools: `ctx.tools`
 
-Typed operations of the tools the host ships, such as ffmpeg, on files in the plugin's download folder. A plugin never passes a tool raw arguments, and uses only the tools its manifest declares. Most plugins never call `ctx.tools` directly, because post-processing is part of a download request. Which operations exist at the start is not decided yet; the candidates are merging, changing the container, extracting audio, converting, and embedding a cover and metadata.
+Typed operations of the tools the host ships, such as ffmpeg, on files in the plugin's download folder. A plugin never passes a tool raw arguments, and uses only the tools its manifest declares. Most plugins will never call `ctx.tools` directly, because post-processing will be part of a download request. Which operations exist at the start is not decided yet; the candidates are merging, changing the container, extracting audio, converting, and embedding a cover and metadata.
 
 ### Progress and cancelling: `ctx.progress`, `ctx.signal`
 
-`ctx.progress` reports how far the current call has got, for the host to show. `ctx.signal` is an `AbortSignal`, aborted when the user cancels or the host needs to stop the plugin. Both are part of the contract from the start, because adding cancelling to plugins later would mean rewriting all of them.
+`ctx.progress({ fraction })` reports how far the current call has got, from 0 to 1, for the host to show; a report that does not parse is dropped. `ctx.signal` is an `AbortSignal`, aborted when the user cancels or the host needs to stop the plugin. Both are part of the contract from the start, because adding cancelling to plugins later would mean rewriting all of them.
+
+## Errors
+
+A call the host refuses rejects with an `Error` whose `name` is `HostError` and whose `code` says why:
+
+| `code`      | Meaning                                                                              |
+| ----------- | ------------------------------------------------------------------------------------ |
+| `invalid`   | The call does not parse against the contract's schema; the error lists the issues    |
+| `forbidden` | The call reaches outside the plugin's permissions, such as a site it did not declare |
+| `network`   | The request or download failed on the way                                            |
+| `internal`  | The host failed on its own side                                                      |
+
+A cancelled call rejects with an `AbortError`. The error crosses from the host to the sandbox as data and is rebuilt there, so a plugin recognises it by its `code`, with `isHostError` from the SDK, never with `instanceof`. `isHostError` comes with the plugin runtime and is not in the SDK yet.
+
+## Testing a plugin
+
+`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call with the same schemas as the host and refuses requests and downloads outside the manifest's sites. Unlike the host, it throws on progress that does not parse, so that a test notices.
 
 ## Rules
 
@@ -187,6 +233,7 @@ What the host guarantees:
 - Downloads outlive the plugin that queued them.
 - A plugin is never asked for more access while it runs; what it may reach is what the user saw at install.
 - Whatever a plugin sends is parsed against the contract's schema before the host acts on it; a call that does not parse is refused whole, never carried out in part ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)).
+- Every address a plugin hands the host — for a request, a download or a thumbnail — is fetched by the main process in the plugin's session, through its filter. The host's own interface never loads one itself: an image tag pointed at a site would be a request outside the plugin's permissions.
 
 What a plugin must keep to:
 
@@ -213,10 +260,10 @@ The contract is `@wissel/sdk`, and it shares the app's version ([ADR-0009](../50
 - What opening a plugin without a screen does, when the user clicks its card without a link.
 - How a download whose addresses expired in a long queue gets fresh ones; the item key is the hook for asking the plugin.
 - How the host treats a plugin installed from a file under a publisher the catalog reserves for someone else.
-- Limits on the size and kind of files `ctx.files.write` accepts.
+- Limits on the size of files `ctx.files.write` accepts.
 - How a plugin's screen plays audio and video from its sites. Images come through `ctx.http` and are shown as blobs ([ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md)).
 - Limits on `ctx.http`: the largest response it hands to a plugin and how long it waits. A response larger than that is a download, not a request.
 - How a plugin reaches its locale files at run time, for its screen and its messages.
-- The post-processing operations available at the start.
+- The post-processing operations available at the start, and the shape of a download request that merges several streams.
 - What happens to a call that is running when its plugin is updated.
 - The support window for the previous major version of the contract.

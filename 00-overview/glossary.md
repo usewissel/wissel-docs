@@ -34,7 +34,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Match pattern** — a pattern in the manifest describing the links a plugin handles, in `URLPattern` syntax; `*` alone stands for any link. The host filters plugins for a link by match patterns alone.
 
-**Permission** — something a plugin declares in its manifest and the user sees before installing it: the sites it may reach (or every site), signing in to sites, the host's tools. A plugin cannot reach beyond its permissions.
+**Permission** — something a plugin declares in its manifest and the user sees before installing it: the sites it may reach (or every public site), addresses in the local network it needs, signing in to sites, the host's tools. A plugin cannot reach beyond its permissions.
 
 **Catalog** — the index of plugins that passed review, with a version and a hash for each. Every update is reviewed and built from source before it enters. A plugin can also be installed from a file or a link, outside the catalog.
 

@@ -100,6 +100,7 @@ The host opens the site's own sign-in page in a window running in the plugin's s
 
 - **Plugin code runs only in its sandbox, and only when the user calls on it.** The host never starts a plugin on its own: not on a schedule, not in the background. The one exception is a probe, run while matching a link the user gave.
 - **Every request on a plugin's behalf goes through the plugin's session and its filter.** That covers `ctx.http`, the browser view, and the downloads the plugin queues. A download request is no way around a plugin's permissions: an address outside the sites it declared is refused like any other request.
+- **The host's interface never loads an address a plugin gave.** Thumbnails in the picker and in the queue are fetched by the main process in the plugin's session and shown from there; an image the interface loaded itself would be a request outside the plugin's permissions.
 - **Everything a plugin sends is checked at the boundary.** The main process parses every call from a sandbox against the contract's schema before acting on it, and refuses what does not parse ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)).
 - **Only the main process writes to disk.** It writes plugin files only inside that plugin's download folder, by a relative path, and every file it saves there carries the operating system's mark of a file from the internet.
 - **The history knows what was downloaded, not the plugin.** A plugin learns which of its item keys finished by asking the history, since downloads outlive the plugin's run.
@@ -108,4 +109,4 @@ The host opens the site's own sign-in page in a window running in the plugin's s
 
 ## What reaches outside the computer
 
-Plugins reach the sites they declared, through their sessions. The host itself reaches out for three things only: its own updates, the catalog index and the revocation list ([repositories.md](../00-overview/repositories.md#upstream-services)). The revocation list is signed, and the host keeps applying the last one it got while it cannot fetch a fresh one ([ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md)).
+Plugins reach the sites they declared, through their sessions, and only at public addresses unless they declared an address in the local network ([plugin-contract.md](plugin-contract.md#sites)). The host itself reaches out for three things only: its own updates, the catalog index and the revocation list ([repositories.md](../00-overview/repositories.md#upstream-services)). The revocation list is signed, and the host keeps applying the last one it got while it cannot fetch a fresh one ([ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md)).
