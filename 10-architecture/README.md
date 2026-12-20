@@ -16,7 +16,7 @@ Architecture documents have no template on purpose — see [CONTRIBUTING.md](../
 
 - [system-overview.md](system-overview.md) — the parts of the host and the plugin sandboxes, how a link becomes a file, how signing in works, and the rules every part keeps.
 - [plugin-contract.md](plugin-contract.md) — what a plugin is made of, its lifecycle and entry points, every capability of the context with its rules, and how the contract is versioned.
-- [main-process.md](main-process.md) — how the main process runs a plugin (its sandbox and loader page, the channel to it, how its requests, downloads and files are made), how it keeps its own data, how it serves the host's interface and talks to it (the window's protection, the channel, the mirrored state), the rules kept at each of those points, and what each costs.
+- [main-process.md](main-process.md) — how the main process runs a plugin (its sandbox and loader page, the channel to it, how its requests, downloads and files are made), how it keeps its own data, how it installs plugins (reading archives and folders, the copies it keeps, developer mode), how it serves the host's interface and talks to it (the window's protection, the channel, the mirrored state), the rules kept at each of those points, and what each costs.
 
 ## Write these first
 

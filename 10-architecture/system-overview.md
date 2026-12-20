@@ -6,7 +6,7 @@ updated: 2026-12-20
 
 # System overview
 
-How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. Little code exists yet: the SDK, and the host's window with its channel to the interface. This is the design the code is to follow, and where the code departs from it, this document says so.
+How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. Little code exists yet: the SDK, the host's window with its channel to the interface, and the installing of plugins. This is the design the code is to follow, and where the code departs from it, this document says so.
 
 The terms are defined in the [glossary](../00-overview/glossary.md); the reasons behind the shape are in the [decisions](../50-decisions/).
 
@@ -100,7 +100,7 @@ The host opens the site's own sign-in page in a window running in the plugin's s
 
 - **Plugin code runs only in its sandbox, and only when the user calls on it.** The host never starts a plugin on its own: not on a schedule, not in the background. The one exception is a probe, run while matching a link the user gave.
 - **Every request on a plugin's behalf goes through the plugin's session and its filter.** That covers `ctx.http`, the browser view, and the downloads the plugin queues. A download request is no way around a plugin's permissions: an address outside the sites it declared is refused like any other request.
-- **The host's interface never loads an address a plugin gave.** Thumbnails in the picker and in the queue are fetched by the main process in the plugin's session and shown from there; an image the interface loaded itself would be a request outside the plugin's permissions. The interface's Content Security Policy refuses any address outside the app, so this holds in the engine as well as in the code ([main-process.md](main-process.md#the-host-interface)).
+- **The host's interface never loads an address a plugin gave.** The images the interface shows come from the host's own `wissel-host://media`: the icons of plugins, and the thumbnails in the picker and in the queue, which the main process is to fetch in the plugin's session; an image the interface loaded itself would be a request outside the plugin's permissions. The interface's Content Security Policy refuses any address outside the app, so this holds in the engine as well as in the code ([main-process.md](main-process.md#the-host-interface)).
 - **Everything a plugin sends is checked at the boundary.** The main process parses every call from a sandbox against the contract's schema before acting on it, and refuses what does not parse ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)).
 - **Only the main process writes to disk.** It writes plugin files only inside that plugin's download folder, by a relative path, and every file it saves there carries the operating system's mark of a file from the internet.
 - **The history knows what was downloaded, not the plugin.** A plugin learns which of its item keys finished by asking the history, since downloads outlive the plugin's run.
