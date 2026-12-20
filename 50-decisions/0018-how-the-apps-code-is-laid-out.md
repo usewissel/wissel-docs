@@ -1,7 +1,7 @@
 ---
 title: 0018. How the app's code is laid out
 status: accepted
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # 0018. How the app's code is laid out
@@ -18,14 +18,16 @@ wissel/
 │  ├─ src/main/        — the main process, by module
 │  ├─ src/preload/     — preload scripts of the interface and of the plugin sandbox
 │  ├─ src/renderer/    — the host's interface
-│  └─ src/sandbox/     — the page a plugin runs in
+│  ├─ src/sandbox/     — the page a plugin runs in
+│  └─ src/shared/      — what the main process and the interface share: the schemas of their channel
 ├─ packages/sdk/       — @wissel/sdk
 └─ examples/           — plugins that test the contract until the SDK is published
 ```
 
-- **The main process is split into modules**: `plugins`, `matching`, `runtime`, `sessions`, `downloads`, `postprocess`, `settings`, `ipc` and `storage`. Each module has a public `index.ts`, and no module imports another's internals. Dependencies point one way: `ipc` and `runtime` use the other modules, which use `storage`. A lint rule enforces this.
-- **The interface is laid out by screen**: `app/` starts it, `screens/` holds one folder per screen with its own components, `components/` holds what screens share on top of `@urapps/ui`, `state/` holds the zustand store that mirrors the main process together with the interface's own state, `ipc/` holds the client of the channel to the main process, and `i18n/` holds the host's texts for i18next. Screens do not import one another.
-- **The interface and the main process talk through a thin layer of our own** over `ipcRenderer.invoke` and events from the main process. Each channel is described by a zod schema shared by both sides.
+- **Code of one process does not import another's.** What the main process and the interface share lives in `src/shared/`, and the interface's code, `src/shared/` included, reaches neither Electron nor Node. A lint rule enforces both.
+- **The main process is split into modules**: `plugins`, `matching`, `runtime`, `sessions`, `downloads`, `postprocess`, `settings`, `ipc`, `storage`, and `window`, the host interface's window. Each module has a public `index.ts`, and no module imports another's internals. Dependencies point one way: `ipc` and `runtime` use the other modules, which use `storage`. A lint rule enforces this.
+- **The interface is laid out by screen**: `app/` starts it, `screens/` holds one folder per screen with a folder of its own for each of its components, `components/` holds what screens share on top of `@urapps/ui`, `state/` holds the zustand store that mirrors the main process together with the interface's own state, `ipc/` holds the client of the channel to the main process, and `i18n/` holds the host's texts for i18next. Screens do not import one another.
+- **The interface and the main process talk through a thin layer of our own** over `ipcRenderer.invoke` and events from the main process. Each channel is described by a zod schema in `src/shared/`, shared by both sides, and the main process checks who sent a call before its argument ([main-process.md](../10-architecture/main-process.md#the-host-interface)).
 - **Each plugin sandbox gets a message port of its own** (`MessageChannelMain`), handed over when the sandbox starts, separate from the interface's channels. A prototype confirmed it ([main-process.md](../10-architecture/main-process.md#a-plugins-sandbox)).
 - **`examples/` imports only `@wissel/sdk`**, enforced by a lint rule. Official plugins move to `wissel-plugins` once the SDK is published.
 
@@ -38,6 +40,6 @@ wissel/
 
 ## Consequences
 
-- The rules that matter are checked by the linter: module boundaries in the main process, and the SDK as the only import of example plugins.
+- The rules that matter are checked by the linter: the boundaries between processes, module boundaries in the main process, and the SDK as the only import of example plugins.
 - If the interface grows past what screens and shared components can hold, moving to a layered structure is cheap while it is small.
 - The interface re-renders from the zustand store; the main process is the only source of truth.
