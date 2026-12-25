@@ -1,12 +1,12 @@
 ---
 title: System overview
 status: draft
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # System overview
 
-How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. Little code exists yet: the SDK, the host's window with its channel to the interface, and the installing of plugins. This is the design the code is to follow, and where the code departs from it, this document says so.
+How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. Little code exists yet: the SDK, the host's window with its channel to the interface, the installing of plugins, and the matching of links. This is the design the code is to follow, and where the code departs from it, this document says so.
 
 The terms are defined in the [glossary](../00-overview/glossary.md); the reasons behind the shape are in the [decisions](../50-decisions/).
 

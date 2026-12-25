@@ -1,7 +1,7 @@
 ---
 title: Plugin contract
 status: draft
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # Plugin contract
@@ -92,7 +92,7 @@ Every site means every public address. Before each request the host checks the a
 ## Lifecycle
 
 1. **Install.** The host checks the archive (against the catalog's hash, if it comes from the catalog), reads the manifest and shows the user the plugin's name, description, version and icon and what it may reach: its sites, `*` shown as every public site, its sign-in pages and its tools, with a separate warning for addresses in the local network or on the user's own computer. Nothing runs, and nothing is written until the user agrees. A plugin under the id of an installed one is an update of it (item 6). In developer mode the plugin comes from a folder instead, which the host watches and reads again whenever it changes: a plugin that stops passing the host's check stays installed and shows why, one whose manifest names another id does not pass, and one that comes to ask for more than the user granted waits for their consent, as an update does.
-2. **Matching.** When the user gives the host a link, it compares it with the match patterns of every installed plugin. A plugin that declares a probe is started and asked, but only once its patterns have fitted.
+2. **Matching.** When the user gives the host a link, it compares it with the match patterns of every installed plugin whose files pass the host's check. A pattern that leaves out the query or the fragment fits any; one that names a query matches it as it is written, so `?v=*` fits `?v=1&t=2` but not `?t=2&v=1`. A plugin that declares a probe is started and asked, but only once its patterns have fitted.
 3. **Start.** The host starts a plugin's sandbox when the user calls on it: hands it a link, or opens its screen. The host never starts a plugin on its own.
 4. **Calls.** The host calls an entry point with a context. Every call can be cancelled.
 5. **Stop.** The host may stop a plugin whenever no call is running and its screen is closed. A plugin keeps nothing between runs that it cannot afford to lose, neither in memory nor in its sandbox's web storage, which is cleared when it stops; what has to last goes to its storage.
