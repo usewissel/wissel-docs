@@ -28,12 +28,12 @@ The archive holds `manifest.json` at its root. The host refuses an archive large
 
 Plugins are written against `@wissel/sdk` ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)), which has four entries:
 
-| Entry                              | For                                                                                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@wissel/sdk`                      | Plugins: the contract's types, `definePlugin`, `safeFileName`. Nothing behind it imports zod at run time, so zod never reaches a plugin's bundle                    |
-| `@wissel/sdk/schemas`              | The host, plugin builds and the catalog's checks: every schema of the contract, defined with zod ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)) |
-| `@wissel/sdk/testing`              | Plugin tests: `createTestContext`, a stand-in context ([Testing a plugin](#testing-a-plugin))                                                                       |
-| `@wissel/sdk/manifest.schema.json` | Editors: the manifest's schema as JSON Schema. It cannot express every rule, so a full check needs `@wissel/sdk/schemas`                                            |
+| Entry                              | For                                                                                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@wissel/sdk`                      | Plugins: the contract's types, `definePlugin`, `safeFileName`, `isHostError` and `createHostError`. Nothing behind it imports zod at run time, so zod never reaches a plugin's bundle |
+| `@wissel/sdk/schemas`              | The host, plugin builds and the catalog's checks: every schema of the contract, defined with zod ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md))                   |
+| `@wissel/sdk/testing`              | Plugin tests: `createTestContext`, a stand-in context ([Testing a plugin](#testing-a-plugin))                                                                                         |
+| `@wissel/sdk/manifest.schema.json` | Editors: the manifest's schema as JSON Schema. It cannot express every rule, so a full check needs `@wissel/sdk/schemas`                                                              |
 
 The SDK does not carry the transport between the sandbox and the host: the host supplies the context at run time.
 
@@ -222,11 +222,13 @@ A call the host refuses rejects with an `Error` whose `name` is `HostError` and 
 | `network`   | The request or download failed on the way                                            |
 | `internal`  | The host failed on its own side                                                      |
 
-A cancelled call rejects with an `AbortError`. The error crosses from the host to the sandbox as data and is rebuilt there, so a plugin recognises it by its `code`, with `isHostError` from the SDK, never with `instanceof`. `isHostError` comes with the plugin runtime and is not in the SDK yet.
+The issues of an `invalid` error name, for each thing that does not parse, its `path` in the call's arguments, key by key, and a `message`. A call of one argument is parsed as that argument, and one of several as an object of them by name, so a path in `ctx.files.write(path, content)` starts with `path` or `content`.
+
+A cancelled call rejects with an `AbortError`. The error crosses from the host to the sandbox as data and is rebuilt there, so a plugin recognises it by its `code`, with `isHostError` from the SDK, never with `instanceof`. `createHostError` builds one, for a plugin's tests that answer a request with a refusal, such as a `network` error.
 
 ## Testing a plugin
 
-`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call with the same schemas as the host and refuses requests and downloads outside the manifest's sites. Unlike the host, it throws on progress that does not parse, so that a test notices.
+`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call as the host does, with `parseContextCall` from `@wissel/sdk/schemas` against `contextCalls`, the table of the context's calls with the schemas of their arguments and results, and refuses it the same way: as `invalid` when it does not parse, as `forbidden` when a request or a download reaches outside the manifest's sites. Once a test aborts the signal with `abort`, a call still running and every call made after reject with an `AbortError`. Unlike the host, it throws on progress that does not parse, so that a test notices.
 
 ## Rules
 
