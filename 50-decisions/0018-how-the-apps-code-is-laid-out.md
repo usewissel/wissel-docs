@@ -1,7 +1,7 @@
 ---
 title: 0018. How the app's code is laid out
 status: accepted
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 # 0018. How the app's code is laid out
@@ -19,17 +19,17 @@ wissel/
 │  ├─ src/preload/     — preload scripts of the interface and of the plugin sandbox
 │  ├─ src/renderer/    — the host's interface
 │  ├─ src/sandbox/     — the page a plugin runs in
-│  └─ src/shared/      — what the main process and the interface share: the schemas of their channel
+│  └─ src/shared/      — what processes share: the schemas of the channels to the interface and to a sandbox
 ├─ packages/sdk/       — @wissel/sdk
 └─ examples/           — plugins that test the contract until the SDK is published
 ```
 
-- **Code of one process does not import another's.** What the main process and the interface share lives in `src/shared/`, and the interface's code, `src/shared/` included, reaches neither Electron nor Node. A lint rule enforces both.
+- **Code of one process does not import another's.** What processes share lives in `src/shared/`, and the code of the interface and of a plugin's sandbox, `src/shared/` included, reaches neither Electron nor Node. The sandbox's code and the preloads import zod, and what imports it, only as types: their bundles leave it out. Lint rules enforce all of it.
 - **The main process is split into modules**: `plugins`, `matching`, `runtime`, `sessions`, `downloads`, `postprocess`, `settings`, `ipc`, `storage`, and `window`, the host interface's window. Each module has a public `index.ts`, and no module imports another's internals. Dependencies point one way: `ipc` and `runtime` use the other modules, which use `storage`. A lint rule enforces this: a table in `eslint.config.mjs` names, for each module, the modules it may import, and a module imports no other that its row does not name.
 - **The interface is laid out by screen**: `app/` starts it, `screens/` holds one folder per screen with its components (a component with files of its own, such as its styles, in a folder of its own, any other as a single file), `components/` holds what screens share on top of `@urapps/ui`, `state/` holds the zustand store that mirrors the main process together with the interface's own state, `ipc/` holds the client of the channel to the main process, and `i18n/` holds the host's texts for i18next. Screens do not import one another.
 - **The interface and the main process talk through a thin layer of our own** over `ipcRenderer.invoke` and events from the main process. Each channel is described by a zod schema in `src/shared/`, shared by both sides, and the main process checks who sent a call before its argument ([main-process.md](../10-architecture/main-process.md#the-host-interface)).
-- **Each plugin sandbox gets a message port of its own** (`MessageChannelMain`), handed over when the sandbox starts, separate from the interface's channels. A prototype confirmed it ([main-process.md](../10-architecture/main-process.md#a-plugins-sandbox)).
-- **`examples/` imports only `@wissel/sdk`**, enforced by a lint rule. Official plugins move to `wissel-plugins` once the SDK is published.
+- **Each plugin sandbox gets a message port of its own** (`MessageChannelMain`), handed over when the sandbox starts, separate from the interface's channels. A prototype confirmed it ([main-process.md](../10-architecture/main-process.md#a-plugins-sandbox)). Its messages are described by zod schemas in `src/shared/sandbox/`: the main process parses every message against them, and the loader in the sandbox takes their types.
+- **`examples/` imports only `@wissel/sdk`**, enforced by a lint rule. Each example is a workspace that Vite builds into a folder the host loads a plugin from. Official plugins move to `wissel-plugins` once the SDK is published.
 
 ## Alternatives considered
 
