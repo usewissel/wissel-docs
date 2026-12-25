@@ -1,7 +1,7 @@
 ---
 title: 0020. A plugin's requests and downloads go through net.request
 status: accepted
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # 0020. A plugin's requests and downloads go through `net.request`
@@ -31,6 +31,7 @@ The host makes every request on a plugin's behalf with `net.request` in the plug
 ## Consequences
 
 - A plugin's requests are made one way, checked hop by hop by the host and backed up by the session's filter.
+- `net.request` resolves a name itself, after the host has checked it, so the session's gate checks the address each connection goes to ([ADR-0022](0022-a-plugins-connections-go-through-the-hosts-gate.md)).
 - Retrying, cancelling, cleaning up partial files and, later, resuming downloads are the host's own code, not Electron's.
 - `net.request` exposes `Set-Cookie` in its responses, so the host removes it before a response reaches the plugin.
 - The request code is written against Electron's `ClientRequest`, a stream interface, rather than the fetch API.

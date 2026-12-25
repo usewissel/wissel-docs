@@ -1,7 +1,7 @@
 ---
 title: Architecture decisions
 status: active
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # Architecture decisions
@@ -37,6 +37,7 @@ File names follow `NNNN-kebab-case-title.md`, where `NNNN` is the next free four
 | [0019](0019-hls-is-fetched-by-the-host-and-assembled-offline.md)                       | HLS is fetched by the host and assembled offline by ffmpeg                   | accepted |
 | [0020](0020-a-plugins-requests-and-downloads-go-through-net-request.md)                | A plugin's requests and downloads go through net.request                     | accepted |
 | [0021](0021-a-plugin-runs-only-the-code-it-ships.md)                                   | A plugin runs only the code it ships                                         | accepted |
+| [0022](0022-a-plugins-connections-go-through-the-hosts-gate.md)                        | A plugin's connections go through the host's gate                            | accepted |
 
 ## Worth recording
 
