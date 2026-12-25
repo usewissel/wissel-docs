@@ -1,7 +1,7 @@
 ---
 title: 0021. A plugin runs only the code it ships
 status: accepted
-updated: 2026-12-18
+updated: 2026-12-25
 ---
 
 # 0021. A plugin runs only the code it ships
@@ -19,12 +19,13 @@ A plugin reaches sites through `ctx.http`, which the host filters and makes in t
 The host serves every page of a plugin with the policy:
 
 ```
-default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
+default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-same-origin
 ```
 
 - **Only the plugin's own files run.** No `eval`, no `new Function`, no inline scripts, no scripts or workers from `data:` or `blob:`, no WebAssembly, nothing from another origin.
 - **The page makes no request outside its own origin.** Sites are reached through `ctx.http` only.
 - **Styles, fonts and images come from the plugin's own files.** Images may also be blobs, which is how a screen shows an image it fetched through `ctx.http`.
+- **The page is a sandboxed frame on its own origin.** `sandbox` lets its scripts run and keeps its origin, and forbids the rest, which the page and every frame inside it cannot undo: no windows, forms or downloads, and no printing or dialogs, through which the user would be asked something while a plugin runs or could save the page as a file past the host.
 - **What the policy does not cover is closed from the main process**, where a plugin cannot undo it. A plugin's page runs in a session of its own that sends every connection to a proxy leading nowhere, loopback included, and its window allows WebRTC only through a proxy, so WebRTC reaches nothing. DNS prefetching is switched off for the whole app ([main-process.md](../10-architecture/main-process.md#rules-for-every-sandbox)).
 
 ## Alternatives considered
@@ -41,6 +42,7 @@ default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; f
 - Libraries that generate code at run time, such as some template engines and validators that compile their schemas, can be bundled into a plugin only in a mode that does not.
 - WebAssembly does not run in a plugin, even when it ships in the archive.
 - A screen's styles live in its CSS files or are set through the CSSOM: `<style>` elements and `style` attributes added at run time, as some CSS-in-JS libraries add them, are ignored, while `element.style` and constructed stylesheets work.
+- A screen cannot use `alert`, `confirm`, `prompt` or `print`: whatever it asks of the user it asks in its own page.
 - A screen shows an image from a site by fetching it through `ctx.http` and displaying it as a blob. How it plays audio and video from a site is decided together with plugin screens.
 - A plugin's page and the plugin's session are different sessions. The page has no network at all; the plugin's cookies and the filter of its sites belong to the session in which the main process makes the plugin's requests.
 - DNS prefetching is off in every window of the app, the host's own and sign-in windows included, which costs them some speed.
