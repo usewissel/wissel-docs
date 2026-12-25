@@ -8,7 +8,7 @@ updated: 2026-12-25
 
 What a plugin is made of, what the host does with it, what a plugin may ask of the host, and the rules on both sides. It is the reference for writing the host's plugin runtime and for writing plugins.
 
-The host installs plugins and runs their `handle` in a sandbox; of the context, only `ctx.progress` and `ctx.signal` work so far, and every other capability is refused with a `HostError` whose code is `internal`, as not available in this version of Wissel yet. The SDK exists. `@wissel/sdk`, in `packages/sdk` of the `wissel` repository, holds the contract's types and schemas, and they are the source of truth for names and fields. The names below are the SDK's; this document keeps what the types cannot say: the rules, the guarantees and the reasons. Where something here is decided but not yet in the SDK, it says so.
+The host installs plugins and runs their `handle` in a sandbox; of the context, only `ctx.progress`, `ctx.signal` and `ctx.http` work so far, and every other capability is refused with a `HostError` whose code is `internal`, as not available in this version of Wissel yet. The SDK exists. `@wissel/sdk`, in `packages/sdk` of the `wissel` repository, holds the contract's types and schemas, and they are the source of truth for names and fields. The names below are the SDK's; this document keeps what the types cannot say: the rules, the guarantees and the reasons. Where something here is decided but not yet in the SDK, it says so.
 
 Read [system-overview.md](system-overview.md) first: it shows where plugins sit in the host. The terms are defined in the [glossary](../00-overview/glossary.md). The decisions this contract rests on are [ADR-0003](../50-decisions/0003-plugins-run-in-a-sandbox.md) (the sandbox), [ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md) (the plugin leads, the host downloads and writes), [ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md) (signing in), [ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md) (versions), [ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md) (schemas), [ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md) (settings and texts), [ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md) (revocation), [ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md) (requests and downloads) and [ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md) (the code a sandbox runs). How the host implements the sandbox and the requests is in [main-process.md](main-process.md).
 
@@ -28,12 +28,12 @@ The archive holds `manifest.json` at its root. The host refuses an archive large
 
 Plugins are written against `@wissel/sdk` ([ADR-0006](../50-decisions/0006-the-sdk-lives-in-the-apps-repository.md)), which has four entries:
 
-| Entry                              | For                                                                                                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@wissel/sdk`                      | Plugins: the contract's types, `definePlugin`, `safeFileName`, `isHostError` and `createHostError`. Nothing behind it imports zod at run time, so zod never reaches a plugin's bundle |
-| `@wissel/sdk/schemas`              | The host, plugin builds and the catalog's checks: every schema of the contract, defined with zod ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md))                   |
-| `@wissel/sdk/testing`              | Plugin tests: `createTestContext`, a stand-in context ([Testing a plugin](#testing-a-plugin))                                                                                         |
-| `@wissel/sdk/manifest.schema.json` | Editors: the manifest's schema as JSON Schema. It cannot express every rule, so a full check needs `@wissel/sdk/schemas`                                                              |
+| Entry                              | For                                                                                                                                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@wissel/sdk`                      | Plugins: the contract's types, `definePlugin`, `safeFileName`, `isHostError`, `isHostErrorCode` and `createHostError`. Nothing behind it imports zod at run time, so zod never reaches a plugin's bundle |
+| `@wissel/sdk/schemas`              | The host, plugin builds and the catalog's checks: every schema of the contract, defined with zod ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md))                                      |
+| `@wissel/sdk/testing`              | Plugin tests: `createTestContext`, a stand-in context ([Testing a plugin](#testing-a-plugin))                                                                                                            |
+| `@wissel/sdk/manifest.schema.json` | Editors: the manifest's schema as JSON Schema. It cannot express every rule, so a full check needs `@wissel/sdk/schemas`                                                                                 |
 
 The SDK does not carry the transport between the sandbox and the host: the host supplies the context at run time.
 
@@ -85,9 +85,13 @@ Permissions are shown to the user before installing and enforced by the host at 
 
 ### Sites
 
-The sites a plugin declares are host names. `archive.org` is that name exactly; `*.archive.org` is its subdomains at any depth, but not `archive.org` itself, so a plugin that needs both lists both. A site carries no scheme, port or path: on a declared site both `http:` and `https:` are reachable, on any port. `*`, alone in the list, stands for every site.
+The sites a plugin declares are host names, `localhost` and IP addresses, each written as a URL writes it: a name in lowercase and in punycode, an address as `192.168.1.10` or, for IPv6, `[::1]`. `archive.org` is that name exactly; `*.archive.org` is its subdomains at any depth, but not `archive.org` itself, so a plugin that needs both lists both. A site carries no scheme, port or path: on a declared site both `http:` and `https:` are reachable, on any port.
 
-Every site means every public address. Before each request the host checks the address a name resolved to, and refuses one in the local network or on the user's own computer, for `*` and for declared names alike: a declared name that someone points at the local network, as DNS rebinding does, is refused like any other. A plugin whose work is in the local network declares the addresses it needs, IP addresses or `localhost` for the user's own computer; the host reaches exactly those, and the user sees them at install as a separate warning. The SDK does not accept addresses in `sites` yet.
+`*` stands for every public site: every name and every public IP address, but not the user's own computer or the local network, neither `localhost` and the names under it nor an address the public internet does not reach. Beside `*` a list holds only such sites, `localhost` and local addresses, since any other would add nothing to it.
+
+A name reaches only public addresses, under `*` and when declared alike. The host checks every address a name resolves to, right before it connects, and connects only to the public ones, refusing the request when there is none: a declared name that someone points at the local network, as DNS rebinding does, reaches nothing there. A plugin whose work is on the user's own computer or in the local network declares what it needs: `localhost`, which reaches the user's own computer alone, or IP addresses, each of which reaches itself alone. A name under `localhost` is refused in a manifest; the user's own computer is declared as `localhost`. The user sees these sites at install as a separate warning. On macOS, the first request to an address in the local network makes the system ask the user, once for the whole app, to let Wissel find devices on the local network, and until they do, such requests fail as `network`.
+
+Addresses in `198.18.0.0/15`, set aside for benchmarking, count as public: VPN clients in fake-ip mode answer every name with one of them and connect on to the name themselves, so where such a client takes a name is out of the host's sight.
 
 ## Lifecycle
 
@@ -162,9 +166,11 @@ Every capability is asynchronous, since each call crosses from the sandbox to th
 
 The host makes the request on the plugin's behalf, in the plugin's session ([ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md)). Only the plugin's sites are reachable ([Sites](#sites)); anything else is refused, and so is a redirect that leads elsewhere. If the user signed in, the session's cookies go with the request. The host is not a browser page, so the same-origin rules of the web do not limit these requests.
 
-A request has a URL, a method, headers and, unless it is a `GET` or a `HEAD`, a body. A plugin may set the headers a site checks, such as `Referer`. It may not set `Cookie`, since the cookies of a request are the session's alone, the same whether or not the user signed in; nor `Host`, which would lead a request on a shared server past the sites the plugin declared; nor `Proxy-*` or the headers the network stack writes itself. The User-Agent is the one the user chose in the app's settings, unless the plugin sets its own for a request.
+A request has a URL, a method, headers and, unless it is a `GET` or a `HEAD`, a body. A plugin may set the headers a site checks, such as `Referer`. It may not set `Cookie`, since the cookies of a request are the session's alone, the same whether or not the user signed in; nor `Host`, which would lead a request on a shared server past the sites the plugin declared; nor `Proxy-*` or the headers the network stack writes itself. A body, text counted in UTF-8, holds at most 16 MiB; a larger one is refused as `invalid`. The User-Agent is that of the Chrome inside the app, as Chrome itself sends it, and the session asks sites for the user's languages; a plugin may set its own User-Agent for a request. A choice of the User-Agent in the app's settings is not in this version yet.
 
-The response tells the address the request finally reached after its redirects, the status, the headers with lower-case names, and the body as bytes, with `text()` and `json()` to read it. `Set-Cookie` is never among the headers: the session stores cookies on its own, and the plugin never sees them. How large a response may be and how long a request may take are not decided yet.
+The response tells the address the request finally reached after its redirects, the status, the headers with lower-case names, a repeated header joined with commas, and the body as bytes, decoded as the site encoded it, with `text()` and `json()` to read it. `Set-Cookie` is never among the headers: the session stores cookies on its own, and the plugin never sees them. A `HEAD` request, and a `204` or `304` response, has no body, whatever its `content-length` says.
+
+The body holds at most 16 MiB. A larger response is refused as `too-large`, as soon as its `content-length` says so, or once its bytes pass the limit when it is encoded or says nothing: a file that large is a download ([Downloads](#downloads-ctxdownloads)). A request waits at most 30 seconds for each byte, before the headers of its response and between the pieces of its body, and is refused as `network` once none comes. It has no limit as a whole; `ctx.signal` stops it instead, so a cancelled run breaks off its requests at once. The network stack holds back the first bytes of a body whose type it guesses, some 512 of them, so a response with no type, `text/plain` or `application/octet-stream` that trickles slower than that comes as no byte at all until they are in.
 
 ### Pages: `ctx.browser`
 
@@ -222,15 +228,18 @@ A call the host refuses rejects with an `Error` whose `name` is `HostError` and 
 | `invalid`   | The call does not parse against the contract's schema; the error lists the issues    |
 | `forbidden` | The call reaches outside the plugin's permissions, such as a site it did not declare |
 | `network`   | The request or download failed on the way                                            |
+| `too-large` | The answer is larger than the host hands over, such as a response above 16 MiB       |
 | `internal`  | The host failed on its own side                                                      |
 
 The issues of an `invalid` error name, for each thing that does not parse, its `path` in the call's arguments, key by key, and a `message`. A call of one argument is parsed as that argument, and one of several as an object of them by name, so a path in `ctx.files.write(path, content)` starts with `path` or `content`.
 
 A cancelled call rejects with an `AbortError`. The error crosses from the host to the sandbox as data and is rebuilt there, so a plugin recognises it by its `code`, with `isHostError` from the SDK, never with `instanceof`. `createHostError` builds one, for a plugin's tests that answer a request with a refusal, such as a `network` error.
 
+A later minor version of the host may add codes, since a minor version adds ([Versioning](#versioning)). `isHostError` recognises a refusal by its name and a code of any text, so a plugin built against an earlier SDK still recognises it, and takes a code its SDK does not know, which `isHostErrorCode` tells, for `internal`.
+
 ## Testing a plugin
 
-`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call as the host does, with `parseContextCall` from `@wissel/sdk/schemas` against `contextCalls`, the table of the context's calls with the schemas of their arguments and results, and refuses it the same way: as `invalid` when it does not parse, as `forbidden` when a request or a download reaches outside the manifest's sites. Once a test aborts the signal with `abort`, a call still running and every call made after reject with an `AbortError`. Unlike the host, it throws on progress that does not parse, so that a test notices.
+`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call as the host does, with `parseContextCall` from `@wissel/sdk/schemas` against `contextCalls`, the table of the context's calls with the schemas of their arguments and results, and refuses it the same way: as `invalid` when it does not parse, as `forbidden` when a request or a download reaches outside the manifest's sites, as `too-large` when a test answers a request with a body above 16 MiB. It resolves no name, so a request to a name that points into the local network, which the host refuses, passes in a test. Once a test aborts the signal with `abort`, a call still running and every call made after reject with an `AbortError`. Unlike the host, it throws on progress that does not parse, so that a test notices.
 
 ## Rules
 
@@ -271,7 +280,6 @@ The contract is `@wissel/sdk`, and it shares the app's version ([ADR-0009](../50
 - How the host treats a plugin installed from a file under a publisher the catalog reserves for someone else.
 - Limits on the size of files `ctx.files.write` accepts.
 - How a plugin's screen plays audio and video from its sites. Images come through `ctx.http` and are shown as blobs ([ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md)).
-- Limits on `ctx.http`: the largest response it hands to a plugin and how long it waits. A response larger than that is a download, not a request.
 - How a plugin reaches its locale files at run time, for its screen and its messages.
 - The post-processing operations available at the start, and the shape of a download request that merges several streams.
 - The support window for the previous major version of the contract.
