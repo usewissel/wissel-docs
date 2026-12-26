@@ -1,7 +1,7 @@
 ---
 title: 0014. The host keeps its data in SQLite
 status: accepted
-updated: 2026-12-18
+updated: 2026-12-26
 ---
 
 # 0014. The host keeps its data in SQLite
@@ -29,4 +29,4 @@ The host keeps its data in one SQLite database in the app's data folder, opened 
 
 - The queue and the history survive a crash, and the history can be searched and filtered.
 - Changing the shape of the data means writing a migration.
-- The driver is synchronous and runs on the main process's thread, so frequent small writes, such as the progress of the queue, are written in batches.
+- The driver is synchronous and runs on the main process's thread, so frequent small writes stay out of the database: the progress of the queue lives in memory, and the database learns only when an item is queued and how it ended.

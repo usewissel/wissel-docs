@@ -8,7 +8,7 @@ updated: 2026-12-26
 
 What a plugin is made of, what the host does with it, what a plugin may ask of the host, and the rules on both sides. It is the reference for writing the host's plugin runtime and for writing plugins.
 
-The host installs plugins and runs their `handle` in a sandbox; of the context, only `ctx.progress`, `ctx.signal`, `ctx.http` and `ctx.ui.choose` work so far, and every other capability is refused with a `HostError` whose code is `internal`, as not available in this version of Wissel yet. The SDK exists. `@wissel/sdk`, in `packages/sdk` of the `wissel` repository, holds the contract's types and schemas, and they are the source of truth for names and fields. The names below are the SDK's; this document keeps what the types cannot say: the rules, the guarantees and the reasons. Where something here is decided but not yet in the SDK, it says so.
+The host installs plugins and runs their `handle` in a sandbox; of the context, only `ctx.progress`, `ctx.signal`, `ctx.http`, `ctx.ui.choose`, `ctx.downloads` and `ctx.files.write` work so far, and every other capability is refused with a `HostError` whose code is `internal`, as not available in this version of Wissel yet. The SDK exists. `@wissel/sdk`, in `packages/sdk` of the `wissel` repository, holds the contract's types and schemas, and they are the source of truth for names and fields. The names below are the SDK's; this document keeps what the types cannot say: the rules, the guarantees and the reasons. Where something here is decided but not yet in the SDK, it says so.
 
 Read [system-overview.md](system-overview.md) first: it shows where plugins sit in the host. The terms are defined in the [glossary](../00-overview/glossary.md). The decisions this contract rests on are [ADR-0003](../50-decisions/0003-plugins-run-in-a-sandbox.md) (the sandbox), [ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md) (the plugin leads, the host downloads and writes), [ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md) (signing in), [ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md) (versions), [ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md) (schemas), [ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md) (settings and texts), [ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md) (revocation), [ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md) (requests and downloads) and [ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md) (the code a sandbox runs). How the host implements the sandbox and the requests is in [main-process.md](main-process.md).
 
@@ -102,7 +102,7 @@ Addresses in `198.18.0.0/15`, set aside for benchmarking, count as public: VPN c
 5. **Stop.** The host may stop a plugin whenever no call is running and its screen is closed; it stops one that has had no call for a minute. A plugin keeps nothing between runs that it cannot afford to lose, neither in memory nor in its sandbox's web storage, which is cleared when it stops; what has to last goes to its storage.
 6. **Update.** The host replaces the archive and keeps everything bound to the plugin's id. If the new version asks for more permissions than the user granted, the plugin waits for the user to agree again and does not run until they do; whether it is switched on stays as the user left it. Installing a plugin under the id of an installed one, from an archive or from a folder, is an update: the review shows the installed version and marks every permission the user has not granted, and once they agree, what they have granted becomes what the new manifest asks for, whether narrower or wider. An older version may replace a newer one, marked as older in the review, since otherwise the only way back from a broken update would be removing the plugin and everything bound to its id. A plugin that changes in the middle of a call — updated, read again from its folder, switched off or removed — is stopped at once, the call with it: the code it runs is no longer the plugin's files, and what it may reach may have changed.
 7. **Revocation.** A plugin on the revocation list is switched off on every computer and is not started again. The list is signed and versioned; the host keeps the last one it got and never asks the user what to do when a fresh one cannot be fetched ([ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md)).
-8. **Removal.** The host deletes the plugin's session, storage and settings, the answers the user asked the picker to remember for it, and its own copy of the plugin's archive; a folder the plugin was loaded from stays as it is. The files in its download folder stay: they are the user's.
+8. **Removal.** The host deletes the plugin's session, storage and settings, the answers the user asked the picker to remember for it, and its own copy of the plugin's archive; a folder the plugin was loaded from stays as it is. The files in its download folder stay, and so does its history: they are the user's, and a plugin installed again under the id finds them.
 
 ## Entry points
 
@@ -190,22 +190,24 @@ The picker offers one choice at a time; a run that asks several at once gets the
 
 `enqueue` turns a download request into a download item in the host's queue and returns without waiting for the download. A request carries:
 
-- **the streams**, each an address with the headers it needs, and whether it is a plain file or an HLS media playlist, whose segments the host fetches itself ([ADR-0019](../50-decisions/0019-hls-is-fetched-by-the-host-and-assembled-offline.md)). For now a request holds exactly one stream: merging several needs a post-processing step, which the contract does not offer yet;
+- **the streams**, each an address of at most 8,192 characters with the headers it needs, and whether it is a plain file or an HLS media playlist, whose segments the host fetches itself ([ADR-0019](../50-decisions/0019-hls-is-fetched-by-the-host-and-assembled-offline.md)). For now a request holds exactly one stream: merging several needs a post-processing step, which the contract does not offer yet. This version of Wissel refuses an HLS stream as `internal`, as not available yet;
 - **the path** of the result, relative to the plugin's download folder ([Paths](#paths));
-- **the item key**, the plugin's own identifier for what is being downloaded, such as the id the source gives it;
-- **what to show** in the queue and the history: a title, a thumbnail.
+- **the item key**, the plugin's own identifier for what is being downloaded, such as the id the source gives it, of at most 200 characters;
+- **what to show** in the queue and the history: a title of at most 300 characters, and a thumbnail, an address of at most 8,192 characters.
 
-The streams are downloaded in the plugin's session and through its filter, like its requests: a download is no way around the plugin's permissions.
+The streams are downloaded in the plugin's session and through its filter, like its requests: a download is no way around the plugin's permissions. A stream outside the plugin's sites is refused when it is queued, as `forbidden`; one that leads outside later, by a redirect, fails the item instead.
 
-`downloaded(keys)` answers with the keys, among those given, whose downloads finished. A plugin learns this way about downloads that finished while it was not running: the history, not the plugin, is the record of what was downloaded.
+Once queued, an item is the host's. The host downloads three items at a time, in the order they were queued, and goes on once the plugin's run is over, however it ended. It retries none on its own; the user may retry an item, which downloads it from the start. The plugin is not told how its items end. An item stops when the plugin may no longer run, switched off, removed or waiting for the user's consent, and the user may retry it once the plugin may run again. The queue holds at most 1,000 items of a plugin that are not over; one more is refused as `too-large`. A download never replaces a file: if its path is taken, the host saves it under a free name beside it, `name (2).ext` and on, and the history keeps the name. The thumbnail is fetched once, when the item is queued, as the picker fetches its own ([The picker](#the-picker-ctxuichoose)): from the plugin's sites, with none of its headers.
+
+`downloaded(keys)`, given at most 1,000 keys, answers with those of them that name a finished item of the plugin, in their order; an item still queued counts once it finishes. A plugin learns this way about downloads that finished while it was not running: the history, not the plugin, is the record of what was downloaded.
 
 ### Files: `ctx.files.write`
 
-Writes a text file, such as metadata in JSON next to the media, at a path relative to the plugin's download folder ([Paths](#paths)). Like every file the host saves, it carries the operating system's mark of a file from the internet. Limits on the size of such files are not decided yet.
+Writes a text file, such as metadata in JSON next to the media, at a path relative to the plugin's download folder ([Paths](#paths)). Like every file the host saves, it carries the operating system's mark of a file from the internet. A file holds at most 16 MiB of text in UTF-8; a larger one is refused as `invalid`. A file written at a path that has one replaces it, in one step, so a plugin may write its metadata again on every run; the folders of the path are made as needed. A failure on the disk, such as a file standing where the path needs a folder, reaches the plugin as `internal`, which does not tell the plugin's folder's path.
 
 ### Paths
 
-A path a plugin gives, for a download or a file, is relative to its download folder: segments joined by `/`, each a name every desktop system takes as it is. A path is refused if it is absolute, climbs out of the folder, holds a backslash or a drive letter, has a segment that starts with a dot or ends with a dot or a space, uses a name Windows reserves, holds a control or bidirectional-override character, or has a segment longer than 255 bytes. `safeFileName(text, extension)` turns any text, such as a title from a site, into a name that passes.
+A path a plugin gives, for a download or a file, is relative to its download folder: segments joined by `/`, each a name every desktop system takes as it is. A path is refused if it is absolute, climbs out of the folder, holds a backslash or a drive letter, has a segment that starts with a dot or ends with a dot or a space, uses a name Windows reserves, holds a control or bidirectional-override character, has a segment longer than 255 bytes, or is longer than 512 bytes in all. `safeFileName(text, extension)` turns any text, such as a title from a site, into a name that passes.
 
 ### Storage and settings: `ctx.storage`, `ctx.settings`
 
@@ -227,13 +229,13 @@ When the user cancels, the signal is aborted with an `AbortError`, the calls sti
 
 A call the host refuses rejects with an `Error` whose `name` is `HostError` and whose `code` says why:
 
-| `code`      | Meaning                                                                              |
-| ----------- | ------------------------------------------------------------------------------------ |
-| `invalid`   | The call does not parse against the contract's schema; the error lists the issues    |
-| `forbidden` | The call reaches outside the plugin's permissions, such as a site it did not declare |
-| `network`   | The request or download failed on the way                                            |
-| `too-large` | The answer is larger than the host hands over, such as a response above 16 MiB       |
-| `internal`  | The host failed on its own side                                                      |
+| `code`      | Meaning                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `invalid`   | The call does not parse against the contract's schema; the error lists the issues                                                          |
+| `forbidden` | The call reaches outside the plugin's permissions, such as a site it did not declare                                                       |
+| `network`   | The request or download failed on the way                                                                                                  |
+| `too-large` | The call asks for more than the host takes or hands over: a response above 16 MiB, or a download past the most the queue holds of a plugin |
+| `internal`  | The host failed on its own side                                                                                                            |
 
 The issues of an `invalid` error name, for each thing that does not parse, its `path` in the call's arguments, key by key, and a `message`. A call of one argument is parsed as that argument, and one of several as an object of them by name, so a path in `ctx.files.write(path, content)` starts with `path` or `content`.
 
@@ -243,7 +245,7 @@ A later minor version of the host may add codes, since a minor version adds ([Ve
 
 ## Testing a plugin
 
-`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call as the host does, with `parseContextCall` from `@wissel/sdk/schemas` against `contextCalls`, the table of the context's calls with the schemas of their arguments and results, and refuses it the same way: as `invalid` when it does not parse, as `forbidden` when a request or a download reaches outside the manifest's sites, as `too-large` when a test answers a request with a body above 16 MiB. It resolves no name, so a request to a name that points into the local network, which the host refuses, passes in a test. Once a test aborts the signal with `abort`, a call still running and every call made after reject with an `AbortError`. Unlike the host, it throws on progress that does not parse, so that a test notices. At the picker, a test plays the user and the host's memory alike: it gets the request as the picker receives it, `rememberAs` included.
+`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call as the host does, with `parseContextCall` from `@wissel/sdk/schemas` against `contextCalls`, the table of the context's calls with the schemas of their arguments and results, and refuses it the same way: as `invalid` when it does not parse, as `forbidden` when a request or a download reaches outside the manifest's sites, as `too-large` when a test answers a request with a body above 16 MiB, and when the plugin queues a 1,001st download, since none of them is ever over in a test. It resolves no name, so a request to a name that points into the local network, which the host refuses, passes in a test. Once a test aborts the signal with `abort`, a call still running and every call made after reject with an `AbortError`. Unlike the host, it throws on progress that does not parse, so that a test notices. At the picker, a test plays the user and the host's memory alike: it gets the request as the picker receives it, `rememberAs` included.
 
 ## Rules
 
@@ -282,7 +284,6 @@ The contract is `@wissel/sdk`, and it shares the app's version ([ADR-0009](../50
 - What opening a plugin without a screen does, when the user clicks its card without a link.
 - How a download whose addresses expired in a long queue gets fresh ones; the item key is the hook for asking the plugin.
 - How the host treats a plugin installed from a file under a publisher the catalog reserves for someone else.
-- Limits on the size of files `ctx.files.write` accepts.
 - How a plugin's screen plays audio and video from its sites. Images come through `ctx.http` and are shown as blobs ([ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md)).
 - How a plugin reaches its locale files at run time, for its screen and its messages.
 - The post-processing operations available at the start, and the shape of a download request that merges several streams.
