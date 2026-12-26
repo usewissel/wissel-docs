@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 # System overview
 
-How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. Little code exists yet: the SDK, the host's window with its channel to the interface, the installing of plugins, the matching of links, the running of a plugin's `handle` in its sandbox, whose context offers only progress, cancelling, requests, the picker, downloads and the files a plugin writes so far, the plugin's session in which those requests and downloads are made and the thumbnails fetched, and the download queue with its history, which the interface shows on a screen of their own. This is the design the code is to follow, and where the code departs from it, this document says so.
+How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. Little code exists yet: the SDK, the host's window with its channel to the interface, the installing of plugins, the matching of links, the running of a plugin's `handle` in its sandbox, whose context offers only progress, cancelling, requests, the picker, downloads and the files a plugin writes so far, the plugin's session in which those requests and downloads are made and the thumbnails fetched, the download queue with its history, which the interface shows on a screen of their own, and the putting together of a download's several streams with the host's own build of ffmpeg. This is the design the code is to follow, and where the code departs from it, this document says so.
 
 The terms are defined in the [glossary](../00-overview/glossary.md); the reasons behind the shape are in the [decisions](../50-decisions/).
 
@@ -42,7 +42,7 @@ flowchart LR
 - **Plugin runtime** — starting a plugin's sandbox when the user calls on it, supplying its context, and stopping it when nothing needs it.
 - **Sessions** — one browser session per plugin, with its cookies, the filter that limits its requests to the sites it declared, and the gate every one of its connections goes through, which lets a name reach only the addresses those sites allow ([ADR-0022](../50-decisions/0022-a-plugins-connections-go-through-the-hosts-gate.md)). Sign-in windows run in it.
 - **Downloads** — the queue, progress, cancelling, retrying when the user asks, and the history; saving files into download folders.
-- **Post-processing** — the operations run on downloaded streams with ffmpeg.
+- **Post-processing** — the operations run on downloaded streams with a build of ffmpeg the host makes itself, which only remuxes local files ([ADR-0023](../50-decisions/0023-the-host-ships-its-own-minimal-build-of-ffmpeg.md)). So far it puts the several streams of a download together.
 - **Storage** — plugin settings, kept by the schema each plugin declares, and plugin storage. Everything the host keeps lives in one SQLite database ([ADR-0014](../50-decisions/0014-the-host-keeps-its-data-in-sqlite.md)).
 
 **The host interface** is the host's own window: the link field and plugin cards, the picker, the downloads, the settings forms, and the tabs that hold plugin screens.

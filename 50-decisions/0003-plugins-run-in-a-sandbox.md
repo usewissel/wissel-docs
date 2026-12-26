@@ -1,7 +1,7 @@
 ---
 title: 0003. Plugins run in a sandbox
 status: accepted
-updated: 2026-12-17
+updated: 2026-12-26
 ---
 
 # 0003. Plugins run in a sandbox
@@ -24,7 +24,7 @@ Every plugin runs in a sandbox modelled on browser extensions.
 
 - **Isolation.** A plugin's code and its screen run in a sandboxed Chromium process, with no Node and no access to the host's internals. Everything a plugin does goes through the context the host supplies.
 - **Permissions.** The manifest declares what a plugin may reach: the sites, signing in to them, the host's tools. The user sees this before installing. Requests are filtered on the plugin's own session, so a plugin cannot reach a site it did not declare; access to every site is a permission of its own, shown with a warning.
-- **No native code.** A plugin ships no binaries and starts no processes. It uses the host's tools, such as ffmpeg, through typed operations only.
+- **No native code.** A plugin ships no binaries and starts no processes. It uses the host's tools, such as ffmpeg, through typed operations only. The host's own work with a tool, such as putting the streams of a download together, needs no permission: the plugin hands the tool nothing but the streams it asked the host to download.
 - **One set of rules.** Official plugins run under the same sandbox and permissions as any other; there is no trusted tier.
 
 ## Alternatives considered
