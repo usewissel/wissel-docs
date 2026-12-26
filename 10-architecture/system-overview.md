@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 # System overview
 
-How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. Little code exists yet: the SDK, the host's window with its channel to the interface, the installing of plugins, the matching of links, the running of a plugin's `handle` in its sandbox, whose context offers only progress, cancelling, requests, the picker, downloads and the files a plugin writes so far, the plugin's session in which those requests and downloads are made and the thumbnails fetched, and the download queue with its history, which the interface does not show yet. This is the design the code is to follow, and where the code departs from it, this document says so.
+How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. Little code exists yet: the SDK, the host's window with its channel to the interface, the installing of plugins, the matching of links, the running of a plugin's `handle` in its sandbox, whose context offers only progress, cancelling, requests, the picker, downloads and the files a plugin writes so far, the plugin's session in which those requests and downloads are made and the thumbnails fetched, and the download queue with its history, which the interface shows on a screen of their own. This is the design the code is to follow, and where the code departs from it, this document says so.
 
 The terms are defined in the [glossary](../00-overview/glossary.md); the reasons behind the shape are in the [decisions](../50-decisions/).
 
