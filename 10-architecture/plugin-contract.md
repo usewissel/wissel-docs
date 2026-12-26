@@ -1,14 +1,14 @@
 ---
 title: Plugin contract
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Plugin contract
 
 What a plugin is made of, what the host does with it, what a plugin may ask of the host, and the rules on both sides. It is the reference for writing the host's plugin runtime and for writing plugins.
 
-The host installs plugins and runs their `handle` in a sandbox; of the context, only `ctx.progress`, `ctx.signal` and `ctx.http` work so far, and every other capability is refused with a `HostError` whose code is `internal`, as not available in this version of Wissel yet. The SDK exists. `@wissel/sdk`, in `packages/sdk` of the `wissel` repository, holds the contract's types and schemas, and they are the source of truth for names and fields. The names below are the SDK's; this document keeps what the types cannot say: the rules, the guarantees and the reasons. Where something here is decided but not yet in the SDK, it says so.
+The host installs plugins and runs their `handle` in a sandbox; of the context, only `ctx.progress`, `ctx.signal`, `ctx.http` and `ctx.ui.choose` work so far, and every other capability is refused with a `HostError` whose code is `internal`, as not available in this version of Wissel yet. The SDK exists. `@wissel/sdk`, in `packages/sdk` of the `wissel` repository, holds the contract's types and schemas, and they are the source of truth for names and fields. The names below are the SDK's; this document keeps what the types cannot say: the rules, the guarantees and the reasons. Where something here is decided but not yet in the SDK, it says so.
 
 Read [system-overview.md](system-overview.md) first: it shows where plugins sit in the host. The terms are defined in the [glossary](../00-overview/glossary.md). The decisions this contract rests on are [ADR-0003](../50-decisions/0003-plugins-run-in-a-sandbox.md) (the sandbox), [ADR-0004](../50-decisions/0004-a-plugin-leads-the-handling-of-a-link.md) (the plugin leads, the host downloads and writes), [ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md) (signing in), [ADR-0009](../50-decisions/0009-the-plugin-contract-shares-the-apps-version.md) (versions), [ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md) (schemas), [ADR-0011](../50-decisions/0011-plugin-settings-use-wissels-own-format.md) (settings and texts), [ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md) (revocation), [ADR-0020](../50-decisions/0020-a-plugins-requests-and-downloads-go-through-net-request.md) (requests and downloads) and [ADR-0021](../50-decisions/0021-a-plugin-runs-only-the-code-it-ships.md) (the code a sandbox runs). How the host implements the sandbox and the requests is in [main-process.md](main-process.md).
 
@@ -102,7 +102,7 @@ Addresses in `198.18.0.0/15`, set aside for benchmarking, count as public: VPN c
 5. **Stop.** The host may stop a plugin whenever no call is running and its screen is closed; it stops one that has had no call for a minute. A plugin keeps nothing between runs that it cannot afford to lose, neither in memory nor in its sandbox's web storage, which is cleared when it stops; what has to last goes to its storage.
 6. **Update.** The host replaces the archive and keeps everything bound to the plugin's id. If the new version asks for more permissions than the user granted, the plugin waits for the user to agree again and does not run until they do; whether it is switched on stays as the user left it. Installing a plugin under the id of an installed one, from an archive or from a folder, is an update: the review shows the installed version and marks every permission the user has not granted, and once they agree, what they have granted becomes what the new manifest asks for, whether narrower or wider. An older version may replace a newer one, marked as older in the review, since otherwise the only way back from a broken update would be removing the plugin and everything bound to its id. A plugin that changes in the middle of a call — updated, read again from its folder, switched off or removed — is stopped at once, the call with it: the code it runs is no longer the plugin's files, and what it may reach may have changed.
 7. **Revocation.** A plugin on the revocation list is switched off on every computer and is not started again. The list is signed and versioned; the host keeps the last one it got and never asks the user what to do when a fresh one cannot be fetched ([ADR-0012](../50-decisions/0012-revoked-plugins-are-switched-off-from-a-signed-list.md)).
-8. **Removal.** The host deletes the plugin's session, storage and settings, and its own copy of the plugin's archive; a folder the plugin was loaded from stays as it is. The files in its download folder stay: they are the user's.
+8. **Removal.** The host deletes the plugin's session, storage and settings, the answers the user asked the picker to remember for it, and its own copy of the plugin's archive; a folder the plugin was loaded from stays as it is. The files in its download folder stay: they are the user's.
 
 ## Entry points
 
@@ -178,9 +178,13 @@ Opens a page in a browser view running in the plugin's session — for pages tha
 
 ### The picker: `ctx.ui.choose`
 
-Asks the host to show the picker. Each option is a variant, with what the user needs to choose: a label, optional details, a size, a thumbnail. Each also has an `id`, unique among the options and naming the same variant from one link to the next, so that the host can remember a choice. The plugin's options may carry fields of their own, such as the address to download; the picker receives only its own fields, and `choose` resolves with the plugin's own option object, or with `null` if the user dismissed the picker. The host may answer without showing anything, from a choice the user asked it to remember for this plugin.
+Asks the host to show the picker. Each option is a variant, with what the user needs to choose: a label, optional details, a size, a thumbnail. Each also has an `id`, unique among the options and naming the same variant from one link to the next, so that the host can remember a choice. The plugin's options may carry fields of their own, such as the address to download; the picker receives only its own fields, and `choose` resolves with the plugin's own option object, or with `null` if the user dismissed the picker.
 
-The picker offers one choice at a time. Using it is up to the plugin: it may ask on its own screen instead, or not ask at all.
+A request may name its question in `rememberAs`, such as `quality`, and only then does the picker offer to remember the answer. The name stays the same from one link to the next and names the question, never a thing a link leads to: a plugin that passed an item's id would have the host keep an answer for every item the user ever opened. The host keeps the answer for the plugin under that name, as the `id` of the option chosen, and from then on answers a request under it at once, without showing anything, whenever that `id` is among the options; otherwise it shows the picker with remembering switched on. The user forgets the answer by choosing with remembering switched off, or from the plugin's card. The plugin is not told whether the user answered or the host did.
+
+A thumbnail is an address the host fetches itself, in the plugin's session ([Rules](#rules)), once the picker comes to show the option. It reaches only the plugin's sites and goes out with none of the plugin's headers, so a site that wants a `Referer` gives no thumbnail. The host shows a PNG, JPEG, GIF or WebP of at most 2 MiB and 2048 pixels on each side, and tells the format by its bytes, not by the type the site sends. Any other image, a response that is not a success, and a request that fails or is refused leave the option without a thumbnail; the plugin is not told.
+
+The picker offers one choice at a time; a run that asks several at once gets them one after another. A picker stays open until the user answers it, or until the run is cancelled or stops, which closes it. Waiting for the answer is part of the run, so a plugin waiting for the user is not stopped as idle. Using the picker is up to the plugin: it may ask on its own screen instead, or not ask at all.
 
 ### Downloads: `ctx.downloads`
 
@@ -239,14 +243,14 @@ A later minor version of the host may add codes, since a minor version adds ([Ve
 
 ## Testing a plugin
 
-`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call as the host does, with `parseContextCall` from `@wissel/sdk/schemas` against `contextCalls`, the table of the context's calls with the schemas of their arguments and results, and refuses it the same way: as `invalid` when it does not parse, as `forbidden` when a request or a download reaches outside the manifest's sites, as `too-large` when a test answers a request with a body above 16 MiB. It resolves no name, so a request to a name that points into the local network, which the host refuses, passes in a test. Once a test aborts the signal with `abort`, a call still running and every call made after reject with an `AbortError`. Unlike the host, it throws on progress that does not parse, so that a test notices.
+`createTestContext` from `@wissel/sdk/testing` gives a plugin's tests a `ctx` that behaves like the host's. It takes the plugin's manifest, settings and storage, and answers for requests, for the picker and for `downloaded`; it records what the plugin did: requests, choices, downloads, files, storage and progress. It parses every call as the host does, with `parseContextCall` from `@wissel/sdk/schemas` against `contextCalls`, the table of the context's calls with the schemas of their arguments and results, and refuses it the same way: as `invalid` when it does not parse, as `forbidden` when a request or a download reaches outside the manifest's sites, as `too-large` when a test answers a request with a body above 16 MiB. It resolves no name, so a request to a name that points into the local network, which the host refuses, passes in a test. Once a test aborts the signal with `abort`, a call still running and every call made after reject with an `AbortError`. Unlike the host, it throws on progress that does not parse, so that a test notices. At the picker, a test plays the user and the host's memory alike: it gets the request as the picker receives it, `rememberAs` included.
 
 ## Rules
 
 What the host guarantees:
 
 - A plugin starts only when the user calls on it, and never in the background.
-- A plugin's session, storage, settings, download folder and history entries belong to its id and survive runs and updates.
+- A plugin's session, storage, settings, remembered answers, download folder and history entries belong to its id and survive runs and updates.
 - Downloads outlive the plugin that queued them.
 - A plugin is never asked for more access while it runs; what it may reach is what the user saw at install.
 - Whatever a plugin sends is parsed against the contract's schema before the host acts on it; a call that does not parse is refused whole, never carried out in part ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)).
