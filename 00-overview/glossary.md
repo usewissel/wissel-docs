@@ -54,7 +54,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Variant** — one form in which something can be saved, offered to the user in the picker or on the plugin's screen: a quality, a container, audio only, a single image. A variant may need several streams and a post-processing step, for example a video track and an audio track merged into one file.
 
-**Stream** — one file the host downloads for a variant: a video track, an audio track, an image.
+**Stream** — one file the host downloads for a variant: a video track, an audio track, an image, or an HLS playlist, whose segments the host joins into one file.
 
 **Download request** — what a plugin passes to the host to queue a download: the addresses of the streams, the headers they need, the file name, whose extension names the container several streams are put together in, the item key. The plugin downloads nothing itself. The argument of `ctx.downloads.enqueue` in the contract.
 

@@ -17,7 +17,7 @@ The host runs a build of ffmpeg of its own, with only what remuxing needs ([ADR-
 ## Decision
 
 - **The host reads a playlist only to find what to fetch**: every segment, key and initialisation segment. It fetches all of them through the plugin's session and its filter.
-- **The host joins the segments into one file per stream**, as they come: an initialisation segment first for fMP4, then the segments one after another, as MPEG-TS and packed audio are made to be joined. The ID3 tags at the start of each segment of packed audio are cut, since they would break the frames where two segments meet. The host decrypts AES-128 itself.
+- **The host joins the segments into one file per stream**, as they come: an initialisation segment first for fMP4, then the segments one after another, as MPEG-TS and packed audio are made to be joined. The ID3 tags at the start of each segment of packed audio are cut, since they would break the frames where two segments meet. The host decrypts AES-128 itself, an initialisation segment too when a key comes before its tag, as RFC 8216 has it.
 - **ffmpeg assembles the result offline from the joined files**, as it puts the streams of any download together ([ADR-0023](0023-the-host-ships-its-own-minimal-build-of-ffmpeg.md)): it is never given a playlist, and the build has neither its HLS demuxer nor its `crypto` protocol.
 - **The plugin chooses the variant.** A download request points at a media playlist; choosing among the variants of a master playlist is up to the plugin, which can read it through `ctx.http`.
 - **Only recorded streams.** Live streams are not supported.
@@ -36,3 +36,4 @@ The host runs a build of ffmpeg of its own, with only what remuxing needs ([ADR-
 - The host's playlist reading stays small: it only has to find addresses. Decrypting AES-128 and joining segments are the host's own code, a few dozen lines on top of the platform's cryptography.
 - An audio playlist and a video playlist fetched apart stay in step only by starting together: ffmpeg starts each input at zero, where its HLS demuxer would have read the timestamps of packed audio from their ID3 tags. HLS makes the renditions of a stream start together, so what is lost is less than a frame.
 - A playlist whose initialisation segment changes midway cannot be joined into one file, and is refused.
+- A video whose frame size changes inside a stream, as an ad of another size between `EXT-X-DISCONTINUITY` tags does, is joined into one track with the change inside it: ffmpeg and the players built on it follow the change, while AVFoundation, and so QuickTime, stops at it. Joining keeps every segment, an ad's included.
