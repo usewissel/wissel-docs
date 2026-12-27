@@ -1,7 +1,7 @@
 ---
 title: Glossary
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Glossary
@@ -78,7 +78,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Plugin session** — the plugin's own browser session inside the host, with its cookies and its network rules. Signing in to a site happens in a window the host opens in this session; the plugin's requests carry the session, but the plugin cannot read it.
 
-**Plugin storage** — data a plugin keeps between runs, held by the host apart from the plugin's download folder.
+**Plugin storage** — data a plugin keeps between runs, held by the host apart from the plugin's download folder. In the code it is kept by the main process's module `settings`, in the table `plugin_storage`; the module named `storage` is the host's database as a whole.
 
 **Plugin settings** — values the user sets for a plugin, in a form the host draws from the settings declared in the plugin's manifest. A plugin never draws its own settings, and only reads their values.
 

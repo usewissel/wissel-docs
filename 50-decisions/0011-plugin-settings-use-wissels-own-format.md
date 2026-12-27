@@ -1,7 +1,7 @@
 ---
 title: 0011. Plugin settings use Wissel's own format, with texts in locale files
 status: accepted
-updated: 2026-12-17
+updated: 2026-12-27
 ---
 
 # 0011. Plugin settings use Wissel's own format, with texts in locale files
@@ -16,10 +16,10 @@ A plugin's texts are translated: its name, its description and the labels of its
 
 ## Decision
 
-- **Settings are data in the manifest, in a format of Wissel's own.** They are an ordered list of fields. Each field has a key, a kind (text, number, toggle, choice), a label, an optional description, a default, and simple limits: a range for a number, the options for a choice. The format holds nothing the host cannot draw.
+- **Settings are data in the manifest, in a format of Wissel's own.** They are an ordered list of fields. Each field has a key, a kind (text, number, toggle, choice), a label, an optional description, a default, and simple limits: a range for a number and whether it is whole, at most 1,000 characters for a text, the options for a choice, each a value of letters, digits, `_` and `-` that can stand in the key of its label's text. The format holds nothing the host cannot draw.
 - **Texts live in locale files.** The archive carries one file per language. The manifest refers to texts by key and names a default language. This covers the name, the description, and the labels of settings and of their options.
 - **Authors write neither by hand.** The SDK provides a typed helper that produces the manifest's settings and the locale files at build time, and gives the type of the values in `ctx.settings`.
-- **The host checks stored values** against a zod schema it builds from the plugin's settings ([ADR-0010](0010-schemas-are-defined-with-zod.md)).
+- **The host checks stored values** against a zod schema it builds from the plugin's settings ([ADR-0010](0010-schemas-are-defined-with-zod.md)). A value an update leaves its setting not taking counts as not saved, and is kept for a version that takes it again, as one rolled back does.
 
 An illustration; the exact syntax is the SDK's:
 
