@@ -1,6 +1,6 @@
 ---
 title: System overview
-status: draft
+status: active
 updated: 2026-12-28
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Plugin contract
-status: draft
+status: active
 updated: 2026-12-28
 ---
 
