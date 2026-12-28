@@ -1,7 +1,7 @@
 ---
 title: 0018. How the app's code is laid out
 status: accepted
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 # 0018. How the app's code is laid out
@@ -29,7 +29,7 @@ wissel/
 - **The interface is laid out by screen**: `app/` starts it, `screens/` holds one folder per screen with its components (a component with files of its own, such as its styles, in a folder of its own, any other as a single file), `components/` holds what screens share on top of `@urapps/ui`, `state/` holds the zustand store that mirrors the main process together with the interface's own state, `ipc/` holds the client of the channel to the main process, and `i18n/` holds the host's texts for i18next. Screens do not import one another, which a lint rule enforces: a table of the screens in `eslint.config.mjs`, as for the modules of the main process.
 - **The interface and the main process talk through a thin layer of our own** over `ipcRenderer.invoke` and events from the main process. Each channel is described by a zod schema in `src/shared/`, shared by both sides, and the main process checks who sent a call before its argument ([main-process.md](../10-architecture/main-process.md#the-host-interface)).
 - **Each plugin sandbox gets a message port of its own** (`MessageChannelMain`), handed over when the sandbox starts, separate from the interface's channels. A prototype confirmed it ([main-process.md](../10-architecture/main-process.md#a-plugins-sandbox)). Its messages are described by zod schemas in `src/shared/sandbox/`: the main process parses every message against them, and the loader in the sandbox takes their types.
-- **`examples/` imports only `@wissel/sdk`**, enforced by a lint rule. Each example is a workspace that Vite builds into a folder the host loads a plugin from. Official plugins move to `wissel-plugins` once the SDK is published.
+- **`examples/` imports only `@wissel/sdk`**, enforced by a lint rule. Each example is a workspace that Vite builds into a folder the host loads a plugin from. The rule holds its `src/`, the code that goes into its bundle; its tests sit beside it in `test/`, since they import `vitest` and `@wissel/sdk/testing`, and replay the responses of sites recorded in `test/fixtures/`, which formatting leaves as they came. Official plugins move to `wissel-plugins` once the SDK is published.
 
 ## Alternatives considered
 
