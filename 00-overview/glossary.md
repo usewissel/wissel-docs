@@ -1,7 +1,7 @@
 ---
 title: Glossary
 status: draft
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Glossary
@@ -30,7 +30,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Manifest** — the description a plugin ships with: the range of Wissel versions it was built for, its match patterns, its permissions, whether it has a screen, its settings, and the keys of its name and description in its locale files. The host reads it without running the plugin.
 
-**Locale file** — a file in a plugin's archive holding the plugin's texts in one language: its name, its description, the labels of its settings. The manifest refers to these texts by key and names a default language.
+**Locale file** — a file in a plugin's archive holding the plugin's texts in one language: its name, its description, the labels of its settings, and the texts it shows while it runs, which it reads with `ctx.text`. The manifest refers to these texts by key and names a default language, whose file holds every text; the other files translate some of them.
 
 **Match pattern** — a pattern in the manifest describing the links a plugin handles, in `URLPattern` syntax; `*` alone stands for any link. The host filters plugins for a link by match patterns alone.
 
