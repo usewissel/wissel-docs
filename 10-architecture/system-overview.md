@@ -1,12 +1,12 @@
 ---
 title: System overview
 status: active
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # System overview
 
-How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. This is the design the code is to follow, and where the code departs from it, this document says so. Most of it is in code. Not yet: a plugin's screen and the tabs that hold it, probes, the browser view, signing in to a site, the operations of `ctx.tools` beyond putting a download's streams together, revoking plugins, and the host's own updates and the catalog, so the host reaches outside the computer for nothing of its own yet; and the app has been built and tried on macOS alone.
+How Wissel is put together: the parts of the host, the plugins beside it, how a link becomes a file on disk, and the rules every part keeps. This is the design the code is to follow, and where the code departs from it, this document says so. Most of it is in code. Not yet: a plugin's screen and the tabs that hold it, probes, the browser view, the operations of `ctx.tools` beyond putting a download's streams together, revoking plugins, and the host's own updates and the catalog, so the host reaches outside the computer for nothing of its own yet; and the app has been built and tried on macOS alone.
 
 The terms are defined in the [glossary](../00-overview/glossary.md); the reasons behind the shape are in the [decisions](../50-decisions/).
 
@@ -94,12 +94,12 @@ A plugin screen follows the same path from step 2: it calls the same context, an
 
 Wissel has no accounts of its own, and nothing signs in to Wissel. Signing in exists only between a plugin's session and a site ([ADR-0005](../50-decisions/0005-plugins-sign-in-through-a-session-they-cannot-read.md)).
 
-The host opens the site's own sign-in page in a window running in the plugin's session, and the user signs in there. The cookies stay in that session. The plugin's requests, its browser view and its downloads carry them; the plugin itself cannot read them. What triggers the sign-in window — the plugin asking, or the user from the plugin's settings — is not decided yet.
+The host opens the site's own sign-in page in a window running in the plugin's session, and the user signs in there. The user opens it from the plugin's card, or the plugin asks for it while it runs (`ctx.ui.signIn`) and the host shows the request in the row of the run, where the user opens the window or skips; the host never opens it on its own. The window goes only to the plugin's sites over `https:` and loads nothing from any other site. The cookies stay in that session. The plugin's requests, its browser view and its downloads carry them; the plugin itself cannot read them. Whether signing in succeeded, the host does not know: the plugin checks with a request of its own once its call resolves. The user signs the plugin out from its card, which deletes everything its session keeps, and an update from a file of a plugin that may be signed in says so in its review and offers to sign out first ([plugin-contract.md](plugin-contract.md#signing-in-ctxuisignin)).
 
 ## Rules every part keeps
 
 - **Plugin code runs only in its sandbox, and only when the user calls on it.** The host never starts a plugin on its own: not on a schedule, not in the background. The exceptions are a probe, run while matching a link the user gave, and a plugin loaded from a folder whose DevTools the user keeps open, which starts again each time its folder is read again.
-- **Every request on a plugin's behalf goes through the plugin's session, its gate and its filter.** That covers `ctx.http`, the browser view, and the downloads the plugin queues. A download request is no way around a plugin's permissions: an address outside the sites it declared is refused like any other request.
+- **Every request on a plugin's behalf goes through the plugin's session, its gate and its filter.** That covers `ctx.http`, the browser view, the sign-in window, and the downloads the plugin queues. A download request is no way around a plugin's permissions: an address outside the sites it declared is refused like any other request.
 - **The host's interface never loads an address a plugin gave.** The images the interface shows come from the host's own `wissel-host://media`: the icons of plugins, the thumbnails in the picker, which the main process fetches in the plugin's session, and those of the download items, which it fetches the same way when an item is queued; an image the interface loaded itself would be a request outside the plugin's permissions. The interface's Content Security Policy refuses any address outside the app, so this holds in the engine as well as in the code ([main-process.md](main-process.md#the-host-interface)).
 - **Everything a plugin sends is checked at the boundary.** The main process parses every call from a sandbox against the contract's schema before acting on it, and refuses what does not parse ([ADR-0010](../50-decisions/0010-schemas-are-defined-with-zod.md)).
 - **Only the main process writes to disk.** It writes plugin files only inside that plugin's download folder, by a relative path, and every file it saves there carries the operating system's mark of a file from the internet.
