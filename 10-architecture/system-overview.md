@@ -1,7 +1,7 @@
 ---
 title: System overview
 status: active
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # System overview
@@ -42,7 +42,7 @@ flowchart LR
 - **Plugin runtime** — starting a plugin's sandbox when the user calls on it, supplying its context, and stopping it when nothing needs it.
 - **Sessions** — one browser session per plugin, with its cookies, the filter that limits its requests to the sites it declared, and the gate every one of its connections goes through, which lets a name reach only the addresses those sites allow ([ADR-0022](../50-decisions/0022-a-plugins-connections-go-through-the-hosts-gate.md)). Sign-in windows run in it.
 - **Downloads** — the queue, progress, cancelling, retrying when the user asks, and the history; saving files into download folders.
-- **Post-processing** — the operations run on downloaded streams with a build of ffmpeg the host makes itself, which only remuxes local files ([ADR-0023](../50-decisions/0023-the-host-ships-its-own-minimal-build-of-ffmpeg.md)). So far it puts the several streams of a download together.
+- **Post-processing** — the operations run on downloaded streams with a build of ffmpeg the host makes itself, which only remuxes local files ([ADR-0023](../50-decisions/0023-the-host-ships-its-own-minimal-build-of-ffmpeg.md)). So far it puts the several streams of a download together and writes into the result the tags and the cover a plugin gives.
 - **Storage** — plugin settings, kept by the schema each plugin declares, and plugin storage. Everything the host keeps lives in one SQLite database ([ADR-0014](../50-decisions/0014-the-host-keeps-its-data-in-sqlite.md)).
 
 **The host interface** is the host's own window: the link field and plugin cards, the picker, the downloads, the settings forms, and the tabs that hold plugin screens.

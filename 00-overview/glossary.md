@@ -1,7 +1,7 @@
 ---
 title: Glossary
 status: draft
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # Glossary
@@ -56,7 +56,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Stream** — one file the host downloads for a variant: a video track, an audio track, an image, or an HLS playlist, whose segments the host joins into one file.
 
-**Download request** — what a plugin passes to the host to queue a download: the addresses of the streams, the headers they need, the file name, whose extension names the container several streams are put together in, the item key. The plugin downloads nothing itself. The argument of `ctx.downloads.enqueue` in the contract.
+**Download request** — what a plugin passes to the host to queue a download: the addresses of the streams, the headers they need, the file name, whose extension names the container several streams are put together in, or tags and a cover written into, the item key, and the tags and the address of the cover of the file, if the plugin gives them. The plugin downloads nothing itself. The argument of `ctx.downloads.enqueue` in the contract.
 
 **Download item** — an entry in the host's queue, made from a download request. It carries the plugin's item key, and stays in the history once it finishes or fails.
 
@@ -66,9 +66,9 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Download folder** — the folder where the host saves what a plugin downloads or writes: one per plugin, inside the root folder the user chose. A plugin may arrange subfolders in it and have its own text or JSON files written there, but never sees its path.
 
-**Post-processing** — work the host does on downloaded streams: putting several of them together in one file, and later changing the container, extracting audio, converting. A plugin requests it; it never runs it. Putting streams together needs no request of its own: a download request of several streams, or of an HLS stream, has it.
+**Post-processing** — work the host does on downloaded streams: putting several of them together in one file and writing into it the tags and the cover a plugin gives, and later changing the container, extracting audio, converting. A plugin requests it; it never runs it. Neither needs a request of its own: a download request of several streams, or of an HLS stream, has its streams put together, and one with tags or a cover has them written.
 
-**Tool** — an external program the host ships and runs, such as ffmpeg. Plugins use a tool only through typed operations, never by passing it raw arguments. The host also runs a tool for its own work, such as putting the streams of a download together, which needs no permission of the plugin's.
+**Tool** — an external program the host ships and runs, such as ffmpeg. Plugins use a tool only through typed operations, never by passing it raw arguments. The host also runs a tool for its own work, such as putting the streams of a download together or writing tags and a cover into it, which needs no permission of the plugin's.
 
 ## Plugin context
 
