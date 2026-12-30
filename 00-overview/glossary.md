@@ -60,7 +60,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Download item** — an entry in the host's queue, made from a download request. It carries the plugin's item key, and stays in the history once it finishes or fails.
 
-**Item key** — an identifier a plugin attaches to a download item, such as the id the source gives to a post or a track. The plugin later asks the history which of its keys were downloaded, and so learns about downloads that finished while it was not running.
+**Item key** — an identifier a plugin attaches to a download item, such as the id the source gives to a post or a track. The plugin later asks the history which of its keys were downloaded, and where each of them stands, queued or how its last item ended, and so learns about downloads that ended while it was not running.
 
 **History** — the host's record of past download items.
 

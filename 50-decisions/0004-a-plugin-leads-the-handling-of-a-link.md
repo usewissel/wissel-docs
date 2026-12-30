@@ -1,7 +1,7 @@
 ---
 title: 0004. A plugin leads the handling of a link; the host downloads and writes
 status: accepted
-updated: 2026-12-17
+updated: 2026-12-30
 ---
 
 # 0004. A plugin leads the handling of a link; the host downloads and writes
@@ -22,7 +22,7 @@ The plugin leads the handling of a link; the host does the downloading and the w
 - **The host draws the picker.** A plugin without a screen can ask the user to choose only through it; whether to ask at all is up to the plugin. It looks the same in every plugin, and the host may remember an answer and give it on the user's behalf next time.
 - **Bytes and the disk belong to the host.** A plugin never downloads media and never writes to disk itself. It passes a download request — the streams, the headers they need, a post-processing step, a file name, an item key — and the host downloads, post-processes and saves. Whatever a plugin writes lands in its own download folder, at a relative path.
 - **Everything the host saves carries the operating system's mark of a file from the internet**, quarantine on macOS and Mark of the Web on Windows, as a browser's downloads do.
-- **The host keeps track of what was downloaded.** A plugin asks the history which of its item keys finished, and so learns about downloads that completed while it was not running.
+- **The host keeps track of what was downloaded.** A plugin asks the host which of its item keys finished, and where each of them stands: whether an item under it is in the queue, whether one ever finished, and how the last of them ended. So it learns about downloads that completed while it was not running, and a run made while its earlier items still download queues again only what is neither queued nor downloaded. The host never tells a plugin how its items end; the plugin asks.
 
 ## Alternatives considered
 
