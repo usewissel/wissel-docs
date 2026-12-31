@@ -1,7 +1,7 @@
 ---
 title: Glossary
 status: draft
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Glossary
@@ -48,7 +48,7 @@ Where the code uses a different name for the same thing, say so in the entry. Th
 
 **Handle** — what a plugin does with a link the user gave it. From there the plugin leads: it asks the host to show a picker, queues downloads, writes files, or opens its screen. `handle` in the contract.
 
-**Picker** — the standard screen the host draws when a plugin asks the user to choose, for example between qualities. It looks the same for every plugin, and the host may remember an answer and give it on the user's behalf next time. `ctx.ui.choose` in the contract.
+**Picker** — the standard screen the host draws when a plugin asks the user to choose, for example between qualities, or to check any of several options, for example the tracks of an album. It looks the same for every plugin, and the host may remember the answer to a choice of one option and give it on the user's behalf next time. `ctx.ui.choose` and `ctx.ui.chooseMany` in the contract.
 
 **Plugin screen** — a plugin's own interface, opened in a tab, for what the picker does not cover. Optional. It runs in the sandbox like the rest of the plugin, and whatever it saves goes through the same queue.
 

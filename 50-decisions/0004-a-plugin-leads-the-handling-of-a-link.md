@@ -1,7 +1,7 @@
 ---
 title: 0004. A plugin leads the handling of a link; the host downloads and writes
 status: accepted
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # 0004. A plugin leads the handling of a link; the host downloads and writes
@@ -18,8 +18,8 @@ Plugins run in a sandbox, with no disk and no Node ([ADR-0003](0003-plugins-run-
 
 The plugin leads the handling of a link; the host does the downloading and the writing.
 
-- **`handle(url, ctx)` is the one entry point for a link.** From there the plugin decides what happens: asking the user to choose through the host's picker (`ctx.ui.choose`), queueing downloads (`ctx.downloads.enqueue`), writing its own text or JSON files (`ctx.files.write`), or opening its own screen with the link.
-- **The host draws the picker.** A plugin without a screen can ask the user to choose only through it; whether to ask at all is up to the plugin. It looks the same in every plugin, and the host may remember an answer and give it on the user's behalf next time.
+- **`handle(url, ctx)` is the one entry point for a link.** From there the plugin decides what happens: asking the user to choose through the host's picker (`ctx.ui.choose`, or `ctx.ui.chooseMany` to check any of several options), queueing downloads (`ctx.downloads.enqueue`), writing its own text or JSON files (`ctx.files.write`), or opening its own screen with the link.
+- **The host draws the picker.** A plugin without a screen can ask the user to choose only through it; whether to ask at all is up to the plugin. It looks the same in every plugin, and the host may remember the answer to a choice of one option and give it on the user's behalf next time.
 - **Bytes and the disk belong to the host.** A plugin never downloads media and never writes to disk itself. It passes a download request — the streams, the headers they need, a post-processing step, a file name, an item key — and the host downloads, post-processes and saves. Whatever a plugin writes lands in its own download folder, at a relative path.
 - **Everything the host saves carries the operating system's mark of a file from the internet**, quarantine on macOS and Mark of the Web on Windows, as a browser's downloads do.
 - **The host keeps track of what was downloaded.** A plugin asks the host which of its item keys finished, and where each of them stands: whether an item under it is in the queue, whether one ever finished, and how the last of them ended. So it learns about downloads that completed while it was not running, and a run made while its earlier items still download queues again only what is neither queued nor downloaded. The host never tells a plugin how its items end; the plugin asks.
